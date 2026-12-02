@@ -6,6 +6,7 @@ import castAi from '~/assets/images/sponsors/cast-ai.svg';
 import chainguard from '~/assets/images/sponsors/chainguard.svg';
 import cncf from '~/assets/images/sponsors/cncf.svg';
 import dellTechnologies from '~/assets/images/sponsors/dell-technologies.png';
+import doctolib from '~/assets/images/sponsors/doctolib.svg';
 import donow from '~/assets/images/sponsors/donow.svg';
 import exoscale from '~/assets/images/sponsors/exoscale.svg';
 import gravitek from '~/assets/images/sponsors/gravitek.webp';
@@ -13,6 +14,7 @@ import hoverkraft from '~/assets/images/sponsors/hoverkraft.svg';
 import ikkiLeague from '~/assets/images/sponsors/ikki-league.svg';
 import kraftr from '~/assets/images/sponsors/kraftr.webp';
 import monacoDigital from '~/assets/images/sponsors/monaco-digital.png';
+import navalGroup from '~/assets/images/sponsors/naval-group.svg';
 import nutanix from '~/assets/images/sponsors/nutanix.svg';
 import redHat from '~/assets/images/sponsors/red-hat.svg';
 import smartTribune from '~/assets/images/sponsors/smart-tribune.webp';
@@ -82,6 +84,17 @@ This expertise is complemented by managed IT services, software engineering, con
     },
   },
   {
+    id: 'naval-group',
+    name: 'Naval Group',
+    url: 'https://www.naval-group.com/',
+    tier: 'platinum',
+    logo: navalGroup,
+    pitch: {
+      fr: 'Naval Group conçoit, construit et maintient des sous-marins et des navires de surface, ainsi que leurs systèmes et équipements. Le groupe accompagne les marines tout au long du cycle de vie de leurs flottes. Ses activités couvrent notamment les systèmes numériques embarqués, les systèmes de mission et de combat, et la cybersécurité.',
+      en: 'Naval Group designs, builds and maintains submarines and surface ships, together with their systems and equipment. The group supports navies throughout the lifecycle of their fleets. Its activities include embedded digital systems, mission and combat systems, and cybersecurity.',
+    },
+  },
+  {
     id: 'ape-factory',
     name: 'APE factory',
     url: 'https://www.apefactory.com',
@@ -131,6 +144,17 @@ By combining cost visibility with automation, Cast AI helps teams reduce overpro
     pitch: {
       fr: 'Moins de CVE, plus de code : Chainguard fournit des images de conteneurs minimales et sécurisées pour que les équipes DevOps et plateforme passent moins de temps à corriger des vulnérabilités et plus de temps à livrer.',
       en: 'Fewer CVEs, more code: Chainguard provides minimal, secure container images so DevOps and platform teams spend less time fixing vulnerabilities and more time shipping.',
+    },
+  },
+  {
+    id: 'doctolib',
+    name: 'Doctolib',
+    url: 'https://about.doctolib.fr/',
+    tier: 'gold',
+    logo: doctolib,
+    pitch: {
+      fr: "Doctolib développe des outils numériques et des assistants d'intelligence artificielle pour les professionnels de santé et les patients. Ses solutions visent à simplifier les tâches administratives et la documentation clinique, à libérer du temps pour les soins et à faciliter l'accès aux soins et le suivi des patients tout au long de leur parcours de santé.",
+      en: 'Doctolib develops digital tools and artificial intelligence assistants for healthcare professionals and patients. Its solutions aim to simplify administrative tasks and clinical documentation, free up time for care, and help patients access care and receive support throughout their healthcare journey.',
     },
   },
   {
