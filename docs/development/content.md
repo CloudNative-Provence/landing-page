@@ -48,8 +48,7 @@ The [sponsor registry](../../application/src/domains/event/sponsors/sponsors.ts)
 
 Reconcile the roster and tiers with the current
 [sponsor tracker](https://docs.google.com/spreadsheets/d/1SNPW56YzLBaMgcgxKNZkTebaB238GGztlKPqgyGQQ5U/edit),
-displaying only entries marked `Payé`. A signed contract alone does not qualify a
-sponsor for display. Use the shared
+displaying entries marked `Signé` or `Payé`. Use the shared
 [sponsors-assets folder](https://drive.google.com/drive/folders/1KQyKalaEjowSyF4AbuGqwWkhEiDUb9N3)
 for logos and supplied pitches.
 
@@ -62,6 +61,8 @@ for logos and supplied pitches.
 Pitches are plain text, with empty lines separating paragraphs. The dialog displays each participant's pitch and site link; expandable details provide the same information without JavaScript. Review the home and sponsoring pages in both languages after editing.
 
 Keep source provenance and dated editorial evidence in [ADRs](../adr/README.md). The recorded Dell description sources are in [ADR 0003](../adr/0003-sponsor-content-sources.md).
+The publication rule and Doctolib and Naval Group sources are recorded in
+[ADR 0005](../adr/0005-signed-sponsor-publication.md).
 
 ## Icons
 
