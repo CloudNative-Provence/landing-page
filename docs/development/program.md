@@ -29,6 +29,44 @@ The [scheduled workflow](../../.github/workflows/fetch-schedule.yml) uses the sa
 importer; see [CI and deployment](ci.md). Both entrypoints enable Node's type
 stripping to load the shared TypeScript date validator.
 
+## OpenFeedback JSON
+
+Every site build generates `application/dist/openfeedback.json` from the same
+imported schedule as the programme. After deployment, configure your OpenFeedback
+event with the **JSON URL** data source and
+`https://cloudnative-provence.fr/openfeedback.json`. Use the URL source to receive
+updates; uploading a JSON file creates a separate copy.
+
+Run `make fetch-schedule`, review the schedule change, then build and deploy as
+usual. The daily schedule workflow follows the same path through its update pull
+request and deployment. The JSON changes when the updated site is deployed;
+Conference Hall edits alone do not change the public file. OpenFeedback caches
+the fetched data while its page is open, so reload it after deployment. Hosting
+and browser caches can delay updates further.
+
+The [endpoint](../../application/src/pages/openfeedback.json.ts) validates the
+configured event date and delegates to the
+[exporter](../../application/src/domains/pages/program/services/openfeedback-exporter.ts).
+It follows OpenFeedback's
+[JSON model](https://github.com/HugoGresse/open-feedback/blob/main/src/admin/project/setupTypeForms/jsonmodel.json):
+
+- `sessions` and `speakers` are objects keyed by their source IDs. Titles and
+  schedule times can change without changing those IDs.
+- Shared sessions use the programme's existing merge rules and canonical source
+  ID. Broadcasts appear once, with the main room as `trackTitle`; other sessions
+  use their first room. Unknown or missing rooms fail generation.
+- Timestamps retain their timezone offsets. Tags and speaker references come
+  directly from the schedule.
+- Entries without speakers stay in the JSON with `hideInFeedback: true`.
+- Speaker profiles include names, photos, companies, and social links when
+  available. Missing photos use the event logo, because OpenFeedback's setup
+  validator requires an HTTP(S) photo URL.
+
+The file is public and requires no API key. GitHub Pages supplies the CORS header
+needed by OpenFeedback's browser fetch. If hosting changes, allow cross-origin
+GET requests to this file. Keep generated output in `application/dist/`; do not
+maintain a separate copy in `application/public/`.
+
 ## Rooms and session identity
 
 Each published track becomes one logical programme room. Session assignments use

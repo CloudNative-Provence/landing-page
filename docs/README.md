@@ -9,7 +9,7 @@
 - [Setup, commands, and validation](development/getting-started.md)
 - [Source ownership and routing](development/architecture.md)
 - [Content, translations, and assets](development/content.md)
-- [Programme import and development clock](development/program.md)
+- [Programme import, OpenFeedback export, and development clock](development/program.md)
 - [Venue map implementation](development/venue-map.md)
 - [CI and deployment](development/ci.md)
 - [Documentation rules](development/documentation.md)
