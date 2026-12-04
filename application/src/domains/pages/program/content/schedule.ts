@@ -154,7 +154,7 @@ const sessions = [
   },
   {
     id: 'cmueh4od302m801pt8pxvy38k',
-    title: 'BREAK',
+    title: 'Animations Monaco Digital - DELL',
     description: '',
     startsAt: '2026-12-10T10:40:00.000+01:00',
     endsAt: '2026-12-10T11:00:00.000+01:00',
