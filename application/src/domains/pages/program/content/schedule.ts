@@ -41,19 +41,7 @@ const sessions = [
     startsAt: '2026-12-10T09:00:00.000+01:00',
     endsAt: '2026-12-10T09:15:00.000+01:00',
     locations: [
-      { roomId: 'amphitheatre', role: 'main' },
-      { roomId: 'salle-milhaud', role: 'broadcast' },
-    ],
-  },
-  {
-    id: 'cmuf6arqw02zb01pt8hmexfaf',
-    title: 'Welcome',
-    description: '',
-    startsAt: '2026-12-10T09:00:00.000+01:00',
-    endsAt: '2026-12-10T09:15:00.000+01:00',
-    locations: [
-      { roomId: 'amphitheatre', role: 'main' },
-      { roomId: 'salle-milhaud', role: 'broadcast' },
+      { roomId: 'amphitheatre' },
     ],
   },
   {
@@ -63,24 +51,7 @@ const sessions = [
     startsAt: '2026-12-10T09:15:00.000+01:00',
     endsAt: '2026-12-10T09:45:00.000+01:00',
     locations: [
-      { roomId: 'amphitheatre', role: 'main' },
-      { roomId: 'salle-milhaud', role: 'broadcast' },
-    ],
-    speakers: [
-      { id: 'cmul8q4ul00k901phkmsszzwx', name: 'Katia HIMEUR', bio: 'Katia Himeur est CTO et cofondatrice de Cockpit io. Depuis plus de dix ans, elle travaille au plus près de la production : chaînes CI/CD, plateformes Kubernetes, architectures cloud et organisation des équipes qui les exploitent. Elle a accompagné des dizaines d\'organisations publiques et privées, de la conception jusqu\'à l\'exploitation, et conseille des directions techniques sur leurs arbitrages d\'architecture et d\'organisation. Elle intervient régulièrement dans l\'écosystème francophone (Devoxx, Devfest Nantes…) et publie ses analyses sur le blog de Cockpit io. Son fil conducteur : relier chaque décision technique à ses effets réels sur les organisations qui la mettent en œuvre.', picture: 'https://lh3.googleusercontent.com/a/AEdFTp7w92VWr31bXtx2JMAcUzLGHqjdkU-hsRgzMaow=s96-c' },
-    ],
-    format: 'keynote',
-    tags: ['Infrastructure (k8s, cloud, bare metal)', 'fr'],
-  },
-  {
-    id: 'cmuf6bvuk02zc01pt5m6fyx3z',
-    title: 'Le lock-in n\'a pas de nationalité',
-    description: 'La souveraineté numérique pose deux questions distinctes. La première est juridique : quel droit s\'applique à nos données. La nationalité du fournisseur y répond. La seconde est architecturale : pouvons-nous partir. Elle n\'y répond pas. Dans beaucoup d\'organisations, ces deux questions ont fusionné, et la réponse à la première tient lieu de réponse à la seconde.\n\nLe résultat, ce sont des organisations rassurées et captives. Une entreprise peut héberger la totalité de ses données chez un acteur qualifié ou sur site, et se trouver dans l\'incapacité de partir : parce que ses services managés n\'ont pas d\'équivalent ailleurs, parce que ses contrats rendent toute évolution prohibitive, parce que ses équipes ne savent opérer qu\'un seul écosystème. Le verrouillage s\'installe on-premises comme dans le cloud public, chez les hyperscalers comme chez les acteurs européens.\n\nKubernetes a rendu les workloads portables. Il n\'a pas rendu les organisations portables. Les conteneurs se déplacent en quelques semaines ; les compétences, les pratiques d\'exploitation et la connaissance intime d\'un écosystème se reconstruisent en années. C\'est là que se loge la dépendance la plus coûteuse, et la moins mesurée.\n\nLa liberté réelle d\'une organisation ne se mesure pas à l\'endroit où tournent ses machines. Elle se mesure au coût et au délai qu\'il lui faudrait pour en changer. Cette réversibilité ne s\'obtient pas avec un label. Elle se construit, et elle commence par les équipes.',
-    startsAt: '2026-12-10T09:15:00.000+01:00',
-    endsAt: '2026-12-10T09:45:00.000+01:00',
-    locations: [
-      { roomId: 'amphitheatre', role: 'main' },
-      { roomId: 'salle-milhaud', role: 'broadcast' },
+      { roomId: 'amphitheatre' },
     ],
     speakers: [
       { id: 'cmul8q4ul00k901phkmsszzwx', name: 'Katia HIMEUR', bio: 'Katia Himeur est CTO et cofondatrice de Cockpit io. Depuis plus de dix ans, elle travaille au plus près de la production : chaînes CI/CD, plateformes Kubernetes, architectures cloud et organisation des équipes qui les exploitent. Elle a accompagné des dizaines d\'organisations publiques et privées, de la conception jusqu\'à l\'exploitation, et conseille des directions techniques sur leurs arbitrages d\'architecture et d\'organisation. Elle intervient régulièrement dans l\'écosystème francophone (Devoxx, Devfest Nantes…) et publie ses analyses sur le blog de Cockpit io. Son fil conducteur : relier chaque décision technique à ses effets réels sur les organisations qui la mettent en œuvre.', picture: 'https://lh3.googleusercontent.com/a/AEdFTp7w92VWr31bXtx2JMAcUzLGHqjdkU-hsRgzMaow=s96-c' },
@@ -95,19 +66,7 @@ const sessions = [
     startsAt: '2026-12-10T09:45:00.000+01:00',
     endsAt: '2026-12-10T09:55:00.000+01:00',
     locations: [
-      { roomId: 'amphitheatre', role: 'main' },
-      { roomId: 'salle-milhaud', role: 'broadcast' },
-    ],
-  },
-  {
-    id: 'cmuf6c8xw02zd01pt02k1dj82',
-    title: 'Sponsor track',
-    description: '',
-    startsAt: '2026-12-10T09:45:00.000+01:00',
-    endsAt: '2026-12-10T09:55:00.000+01:00',
-    locations: [
-      { roomId: 'amphitheatre', role: 'main' },
-      { roomId: 'salle-milhaud', role: 'broadcast' },
+      { roomId: 'amphitheatre' },
     ],
   },
   {
@@ -504,19 +463,7 @@ const sessions = [
     startsAt: '2026-12-10T17:15:00.000+01:00',
     endsAt: '2026-12-10T17:45:00.000+01:00',
     locations: [
-      { roomId: 'amphitheatre', role: 'main' },
-      { roomId: 'salle-milhaud', role: 'broadcast' },
-    ],
-  },
-  {
-    id: 'cmuehgj1w02o401pt0dllp8to',
-    title: 'Closing',
-    description: '',
-    startsAt: '2026-12-10T17:15:00.000+01:00',
-    endsAt: '2026-12-10T17:45:00.000+01:00',
-    locations: [
-      { roomId: 'amphitheatre', role: 'main' },
-      { roomId: 'salle-milhaud', role: 'broadcast' },
+      { roomId: 'amphitheatre' },
     ],
   },
 ] as const;
