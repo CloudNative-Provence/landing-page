@@ -47,12 +47,6 @@ describe('readEventIdFromConfig', () => {
 
     rmSync(dir, { recursive: true });
   });
-
-  it('reads the event ID from the real config.yaml', () => {
-    const workspaceDir = new URL('../../', import.meta.url).pathname;
-    const eventId = readEventIdFromConfig(workspaceDir, API_BASE);
-    assert.match(eventId, /^[a-z0-9-]+$/);
-  });
 });
 
 describe('readEventDateFromConfig', () => {

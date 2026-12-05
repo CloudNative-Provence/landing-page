@@ -1,0 +1,46 @@
+---
+import ProgramLanguageBadge from '~/domains/pages/program/components/ProgramLanguageBadge.astro';
+import ProgramMarkdown from '~/domains/pages/program/components/ProgramMarkdown.astro';
+import programEn from '~/domains/pages/program/content/en';
+import programFr from '~/domains/pages/program/content/fr';
+import type { ProgramSession } from '~/domains/pages/program/model/schedule';
+import { venueInterface } from '~/domains/pages/venue-map/content/interface';
+import type { AppLang } from '~/i18n/routes';
+
+interface Props {
+  session: ProgramSession;
+  lang: AppLang;
+}
+
+const { session, lang } = Astro.props;
+const copy = venueInterface[lang];
+const labels = (lang === 'fr' ? programFr : programEn).labels;
+const tags = session.tags ?? [];
+const languages = [
+  ...new Set(
+    tags.map((tag) => tag.trim().toLowerCase()).filter((tag): tag is 'en' | 'fr' => tag === 'en' || tag === 'fr')
+  ),
+];
+const topics = tags.filter((tag) => !['en', 'fr'].includes(tag.trim().toLowerCase()));
+---
+
+<template data-session-details-template={session.id}>
+  <div class="venue-session-detail-content">
+    {(session.format || tags.length > 0) && (
+      <div class="venue-session-tags">
+        {session.format && <span>{session.format}</span>}
+        {languages.map((language) => (
+          <ProgramLanguageBadge language={language} labels={labels} />
+        ))}
+        {topics.map((topic) => (
+          <span>#{topic}</span>
+        ))}
+      </div>
+    )}
+    {session.description.trim() ? (
+      <ProgramMarkdown content={session.description} />
+    ) : (
+      <p class="venue-empty">{copy.noDescription}</p>
+    )}
+  </div>
+</template>

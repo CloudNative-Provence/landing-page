@@ -1,7 +1,8 @@
 ---
 import { Icon } from 'astro-icon/components';
-
+import { eventFeedback, eventMeta } from '~/domains/event/config/event';
 import type { ProgramSession } from '~/domains/pages/program/model/schedule';
+import { ProgramFeedback } from '~/domains/pages/program/services/feedback';
 import ProgramLanguageBadge from './ProgramLanguageBadge.astro';
 import ProgramMarkdown from './ProgramMarkdown.astro';
 import ProgramSpeaker from './ProgramSpeaker.astro';
@@ -19,6 +20,8 @@ interface Props {
 }
 
 const { session, roomLabel, tone, labels, searchText } = Astro.props;
+const feedbackUrl = eventFeedback && ProgramFeedback.sessionUrl(session, eventFeedback.projectId, eventMeta.timeZone);
+const feedbackEnabled = Date.parse(session.startsAt) <= Date.now();
 const sourceIds = Astro.props.sourceIds ?? [session.id];
 const roomIds = session.locations.map((location) => location.roomId);
 const isGlobal = roomIds.length > 1;
@@ -47,6 +50,9 @@ const hasDetails = Boolean(roomLabel || session.description || tags.length || se
   data-room-ids={roomIds.join(',')}
   data-starts-at={session.startsAt}
   data-ends-at={session.endsAt}
+  data-feedback-url={feedbackUrl}
+  data-feedback-pending-label={labels.feedbackPendingLabel}
+  data-feedback-ready={Date.parse(session.endsAt) <= Date.now() ? 'true' : 'false'}
   class:list={[
     'scroll-mt-28 target:outline-2 target:outline-offset-4 target:outline-sky-500 md:scroll-mt-44',
     'group relative flex flex-1 flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white pl-4 pr-3 py-3 shadow-sm ring-1 ring-transparent transition duration-200 hover:-translate-y-0.5 hover:border-gray-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-950/70 dark:hover:border-slate-700',
@@ -114,6 +120,23 @@ const hasDetails = Boolean(roomLabel || session.description || tags.length || se
       </p>
     ) : null}
 
+    {feedbackUrl && (
+      <a
+        href={feedbackEnabled ? feedbackUrl : undefined}
+        role="link"
+        aria-disabled={feedbackEnabled ? undefined : 'true'}
+        tabindex={feedbackEnabled ? undefined : -1}
+        title={feedbackEnabled ? undefined : labels.feedbackPendingLabel}
+        target="_blank"
+        rel="noopener noreferrer"
+        data-session-feedback
+        class="mt-3 mr-3 inline-flex min-h-11 items-center gap-2 rounded-xl border border-sky-200 px-3 py-2 text-sm font-semibold text-sky-700 hover:bg-sky-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500 dark:border-sky-800 dark:text-sky-200 dark:hover:bg-sky-950"
+      >
+        <Icon name="tabler:message-circle" class="h-4 w-4" />
+        {labels.feedbackLabel}
+      </a>
+    )}
+
     {hasDetails ? (
       <button
         type="button"
@@ -176,6 +199,23 @@ const hasDetails = Boolean(roomLabel || session.description || tags.length || se
         </div>
       )}
 
+      {feedbackUrl && (
+        <a
+          href={feedbackEnabled ? feedbackUrl : undefined}
+          role="link"
+          aria-disabled={feedbackEnabled ? undefined : 'true'}
+          tabindex={feedbackEnabled ? undefined : -1}
+          title={feedbackEnabled ? undefined : labels.feedbackPendingLabel}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-session-feedback
+          class="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl bg-sky-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-sky-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500"
+        >
+          <Icon name="tabler:message-circle" class="h-4 w-4" />
+          {labels.feedbackLabel}
+        </a>
+      )}
+
       {session.speakers?.length ? (
         <section class="mt-6 border-t border-gray-200 pt-4 dark:border-slate-800" aria-label={labels.speakersLabel}>
           <h5 class="mb-3 text-sm font-semibold">{labels.speakersLabel}</h5>
@@ -199,3 +239,23 @@ const hasDetails = Boolean(roomLabel || session.description || tags.length || se
     </div>
   ) : null}
 </article>
+
+<style>
+[data-session-feedback][aria-disabled="true"] {
+  cursor: not-allowed;
+  background: transparent;
+  border: 1px solid currentColor;
+  color: #64748b;
+}
+:global(.dark) [data-session-feedback][aria-disabled="true"] {
+  color: #94a3b8;
+}
+article[data-feedback-ready="true"] [data-session-feedback] {
+  background: #0284c7;
+  border-color: #0284c7;
+  color: white;
+}
+article[data-feedback-ready="true"] [data-session-feedback]:hover {
+  background: #0369a1;
+}
+</style>

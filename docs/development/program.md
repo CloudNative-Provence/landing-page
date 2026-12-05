@@ -67,6 +67,37 @@ needed by OpenFeedback's browser fetch. If hosting changes, allow cross-origin
 GET requests to this file. Keep generated output in `application/dist/`; do not
 maintain a separate copy in `application/public/`.
 
+## Feedback prompts
+
+Configure `event.feedback.projectId` and `event.feedback.url` in
+[`config.yaml`](../../application/src/config.yaml). The project ID builds direct
+OpenFeedback links from the canonical session ID and its date in the event
+timezone. The URL is the general feedback link used on the homepage. Removing
+`event.feedback` disables the prompts without removing the JSON export.
+
+[`ProgramFeedback`](../../application/src/domains/pages/program/services/feedback.ts)
+shares the export's speaker-based eligibility rule. Programme and map card/details links have
+no `href` and are marked disabled until the scheduled start. The existing clock
+refresh enables both links at the start, highlights them after the scheduled end,
+and handles reminder expiration. The map passes the configured project ID to its
+controller and uses `AppClock` for room cards and the open session view, including
+clock rewinds. Programme initial HTML uses build time; without JavaScript,
+disabled links stay disabled until a later site build is loaded.
+
+The programme offers the most recently ended saved talk for 30 minutes.
+Reminders sit outside the filtered timetable and are hidden in fullscreen mode.
+
+Dismissals reuse the ID store under `cnp-program-feedback-dismissed:<projectId>`
+with canonical session aliases, cross-tab updates, and the same in-memory
+fallback as the agenda. A link click does not indicate submission or dismiss a
+reminder. No OpenFeedback account, vote data, or attendance tracking is needed.
+
+The [homepage component](../../application/src/domains/pages/home/components/HomeFeedback.astro)
+shows the invitation from `event.startsAt` until the last imported slot ends,
+then promotes feedback to the hero's primary action. It updates in an open tab
+and on visibility resume using the shared application clock. The initial HTML
+uses build time; a general feedback link remains available without JavaScript.
+
 ## Rooms and session identity
 
 Each published track becomes one logical programme room. Session assignments use
@@ -113,7 +144,7 @@ the same origin. If storage is blocked, it lasts only for the current document.
 The DEV indicator shows time in the event's timezone. Click its timestamp to edit
 it; nonexistent daylight-saving times are rejected and repeated autumn times use
 their first occurrence. Map activity, saved-session highlights, event-day navigation,
-countdown, and programme live view refresh on changes. Enable `?live=true` to inspect
+countdown, feedback prompts, and programme live view refresh on changes. Enable `?live=true` to inspect
 live programme badges.
 
 The helper and indicator are development-only. They affect the browser application
@@ -125,3 +156,13 @@ unchanged. The implementation lives in [`shared/time/`](../../application/src/sh
 Run `npm --prefix application run test:schedule` for importer changes. Programme
 tests are colocated under its `model/`, `services/`, and `components/` directories.
 Run `make build` after changing the event configuration or imported schedule.
+
+Behaviour tests use small synthetic schedules and explicit times. Pass fixtures
+to services directly; when a module imports the generated schedule, mock that
+module locally in its test. Keep room ordering, overlaps, broadcasts, saved aliases,
+and reminder boundaries covered without assuming a particular published keynote,
+room list, speaker, or session count. Reuse existing fixture coverage instead of
+duplicating it with assertions against current event content.
+
+The importer and build validate the actual schedule against the configured event.
+A valid publication update should not require editing unit-test expectations.

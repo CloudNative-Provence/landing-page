@@ -22,6 +22,12 @@ export interface VenueInterface {
   readonly past: string;
   readonly noCurrent: string;
   readonly allSessions: string;
+  readonly sessionDetails: string;
+  readonly backToSessions: string;
+  readonly noDescription: string;
+  readonly viewProgram: string;
+  readonly feedbackLabel: string;
+  readonly feedbackPendingLabel: string;
   readonly noSessions: string;
   readonly programUnavailable: string;
   readonly globalSession: string;
@@ -33,8 +39,10 @@ export interface VenueInterface {
   readonly reset: string;
   readonly fullscreen: string;
   readonly exitFullscreen: string;
-  readonly interact: string;
-  readonly stopInteract: string;
+  readonly mapView: string;
+  readonly view2d: string;
+  readonly view3d: string;
+  readonly interactionHint: string;
   readonly loading: string;
   readonly fallback: string;
   readonly roomSelected: string;

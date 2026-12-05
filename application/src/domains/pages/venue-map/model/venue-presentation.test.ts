@@ -1,11 +1,21 @@
-import { describe, expect, it } from 'vitest';
-import programSchedule from '../../program/content/schedule';
+import { describe, expect, it, vi } from 'vitest';
+import type { ProgramRoom } from '../../program/model/schedule';
 import { venueLayout } from './venue-layout';
 import { detachedAmphitheatre, venuePresentation } from './venue-presentation';
 
+vi.mock('../../program/content/schedule', () => ({
+  default: {
+    rooms: [
+      { id: 'salle-milhaud', label: 'Broadcast lounge', accent: 'blue' },
+      { id: 'hallway', label: 'Shared activities', accent: 'orange', kind: 'hallway' },
+      { id: 'amphitheatre', label: 'Main stage', accent: 'purple' },
+    ] satisfies ProgramRoom[],
+    sessions: [],
+  },
+}));
+
 describe('the single venue overview', () => {
-  it('maps the three programme rooms to physical spaces only in the plan', () => {
-    expect(programSchedule.rooms.map((room) => room.id)).toEqual(['amphitheatre', 'hallway', 'salle-milhaud']);
+  it('maps logical tracks to physical spaces and retains names for shared destinations', () => {
     const physicalRooms = (programRoomId: string) =>
       venuePresentation.rooms
         .filter((room) => room.programRoomId === programRoomId)
@@ -14,9 +24,10 @@ describe('the single venue overview', () => {
     expect(physicalRooms('amphitheatre')).toEqual(['amphitheatre']);
     expect(physicalRooms('salle-milhaud')).toEqual(['milhaud']);
     expect(physicalRooms('hallway')).toEqual(['forbin', 'picasso', 'sainte-victoire', 'sponsors']);
+    expect(venuePresentation.rooms.find((room) => room.id === 'amphitheatre')?.name).toBe('Main stage');
+    expect(venuePresentation.rooms.find((room) => room.id === 'milhaud')?.name).toBe('Broadcast lounge');
     for (const room of venuePresentation.rooms.filter((room) => room.programRoomId === 'hallway')) {
       expect(room.name).toBe(venueLayout.rooms.find((source) => source.id === room.id)?.name);
-      expect(room.name).not.toBe('Hallway');
     }
   });
   it('preserves every traced ground-floor footprint and label', () => {

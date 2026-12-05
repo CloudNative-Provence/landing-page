@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
+vi.mock('./program/content/schedule', () => ({ default: { rooms: [], sessions: [] } }));
+
 vi.mock('astrowind:config', () => ({
   EVENT: {
     startsAt: '2026-12-10T09:00:00+01:00',
@@ -29,7 +31,7 @@ describe('page content modules', () => {
       ...import.meta.glob('./terms/*.ts', { eager: true }),
       ...import.meta.glob('./practical-info/content/*.ts', { eager: true }),
       ...import.meta.glob(['./practical-info/topics/*/*.ts', '!./practical-info/topics/*/*.test.ts'], { eager: true }),
-      ...import.meta.glob('./program/content/*.ts', { eager: true }),
+      ...import.meta.glob(['./program/content/*.ts', '!./program/content/schedule.ts'], { eager: true }),
     };
     const files = Object.entries(modules).filter(([path]) => !path.endsWith('.test.ts'));
 

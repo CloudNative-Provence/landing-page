@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { ProgramSession } from '~/domains/pages/program/model/schedule';
 import { buildSpeakersPageData, getPublishedProgramSpeakers } from './page-data';
+
+vi.mock('~/domains/pages/program/content/schedule', () => ({ default: { rooms: [], sessions: [] } }));
 
 const content = {
   metadata: { title: 'Speakers' },

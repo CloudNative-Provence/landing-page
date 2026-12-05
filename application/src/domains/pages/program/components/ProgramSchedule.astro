@@ -1,5 +1,6 @@
 ---
 import { Icon } from 'astro-icon/components';
+import { eventFeedback } from '~/domains/event/config/event';
 
 import { ProgramSelectionCodec } from '~/domains/pages/program/services/selection-codec';
 import ProgramFiltersPanel from './ProgramFiltersPanel.astro';
@@ -26,6 +27,8 @@ const sessionIds = sessions.map((session) => session.id);
   data-live-now={labels.liveNowLabel}
   data-upcoming={labels.upcomingLabel}
   data-live-enabled="false"
+  data-feedback-event-id={eventFeedback?.projectId}
+  data-feedback-prompt={labels.feedbackPrompt}
 >
   <div
     hidden
@@ -92,6 +95,44 @@ const sessionIds = sessions.map((session) => session.id);
   <div class="space-y-6">
     <div class="space-y-6" data-program-controls>
       <ProgramSelectionPanel selection={selection} filters={filters} />
+
+      {eventFeedback && (
+        <aside
+          hidden
+          data-feedback-reminder
+          class="rounded-2xl border border-sky-200 bg-sky-50 p-4 sm:p-5 dark:border-sky-800 dark:bg-sky-950/60"
+          aria-labelledby="feedback-reminder-title"
+        >
+          <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div class="min-w-0" aria-live="polite" aria-atomic="true">
+              <h2
+                id="feedback-reminder-title"
+                data-feedback-title
+                class="font-semibold text-sky-950 dark:text-sky-100"
+              ></h2>
+              <p class="mt-1 text-sm text-sky-900 dark:text-sky-200">{labels.feedbackDescription}</p>
+            </div>
+            <div class="flex shrink-0 flex-wrap items-center gap-3">
+              <a
+                data-feedback-link
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-sky-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-sky-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+              >
+                <Icon name="tabler:message-circle" class="h-4 w-4" />
+                {labels.feedbackLabel}
+              </a>
+              <button
+                type="button"
+                data-feedback-dismiss
+                class="min-h-11 rounded-xl px-3 py-2 text-sm font-semibold text-sky-800 underline underline-offset-4 hover:no-underline focus-visible:outline-2 focus-visible:outline-sky-600 dark:text-sky-200"
+              >
+                {labels.feedbackDismissLabel}
+              </button>
+            </div>
+          </div>
+        </aside>
+      )}
 
       <ProgramFiltersPanel filters={filters} rooms={rooms} />
     </div>

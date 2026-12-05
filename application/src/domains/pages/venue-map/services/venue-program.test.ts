@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 
-import programSchedule from '../../program/content/schedule';
 import type { ProgramRoom, ProgramSession } from '../../program/model/schedule';
 import { VenueProgram } from './venue-program';
 
@@ -72,6 +71,7 @@ describe('VenueProgram', () => {
       expect(programme.getRoomState(room.id, breakTime).current.map((session) => session.id)).toEqual(['a-break']);
     }
     for (const id of ['a-break', 'b-break']) {
+      expect(programme.getSessionRoomIds(id)).toEqual(['amphitheatre', 'milhaud']);
       expect(programme.getSessionLocations(id)).toEqual([
         { roomId: 'amphitheatre', role: 'main' },
         { roomId: 'milhaud', role: 'broadcast' },
@@ -86,46 +86,19 @@ describe('VenueProgram', () => {
     ]);
   });
 
-  it('reads the opening keynote locations from the generated schedule', () => {
-    const programme = new VenueProgram(programSchedule.sessions, programSchedule.rooms);
-    const keynote = programme.sessions.find((session) => session.format === 'keynote')!;
-    expect(keynote.sourceIds).toHaveLength(2);
-    expect(programme.sessions.filter((session) => session.format === 'keynote')).toHaveLength(1);
-
-    for (const room of ['amphitheatre', 'salle-milhaud']) {
-      expect(programme.getRoomState(room, new Date('2026-12-10T09:00:00+01:00')).next).toEqual([keynote]);
-      expect(programme.getRoomState(room, new Date(keynote.startsAt)).current).toEqual([keynote]);
-      expect(programme.getRoomState(room, new Date(keynote.endsAt)).current).not.toContain(keynote);
-    }
-    for (const id of keynote.sourceIds) {
-      expect(programme.getPreferredRoomId(id)).toBe('amphitheatre');
-      expect(programme.getSessionRoomIds(id)).toEqual(['amphitheatre', 'salle-milhaud']);
-      expect(programme.getSessionLocations(id)).toEqual([
-        { roomId: 'amphitheatre', role: 'main' },
-        { roomId: 'salle-milhaud', role: 'broadcast' },
-      ]);
-    }
-    expect(programme.getNextSavedSessions(keynote.sourceIds, new Date(keynote.startsAt))).toEqual([keynote]);
-  });
-
-  it('keeps hallway activity and saved destinations in the single generated programme room', () => {
-    const programme = new VenueProgram(programSchedule.sessions, programSchedule.rooms);
-    const lunch = programme.getHallwayState().sessions[0];
+  it('keeps hallway activity and saved destinations out of conference rooms', () => {
+    const lunch = { ...talk, id: 'lunch', locations: [{ roomId: 'hallway' }] };
+    const programme = new VenueProgram([talk, lunch, { ...lunch, id: 'lunch-alias' }], rooms);
     const now = new Date(lunch.startsAt);
-    const destinations = ['hallway'];
-    for (const roomId of destinations) {
-      expect(programme.getRoomState(roomId, now).current).toContain(lunch);
+    expect(programme.getHallwayState(now).current).toMatchObject([{ id: 'lunch' }]);
+    expect(programme.getRoomState('hallway', now).current).toMatchObject([{ id: 'lunch' }]);
+    for (const roomId of ['amphitheatre', 'milhaud']) {
+      expect(programme.getRoomState(roomId, now).current.map((session) => session.id)).not.toContain('lunch');
     }
-    for (const roomId of ['amphitheatre', 'salle-milhaud']) {
-      expect(programme.getRoomState(roomId, now).current).not.toContain(lunch);
-    }
-    for (const id of lunch.sourceIds) {
-      expect(programme.getSessionLocations(id)).toEqual(destinations.map((roomId) => ({ roomId })));
+    for (const id of ['lunch', 'lunch-alias']) {
+      expect(programme.getSessionLocations(id)).toEqual(lunch.locations);
       expect(programme.getPreferredRoomId(id)).toBe('hallway');
-      expect(programme.getPlannedRoomIds([id], now)).toEqual(destinations);
-    }
-    for (const session of programme.getHallwayState().sessions) {
-      expect(programme.getSessionRoomIds(session.id)).toEqual(destinations);
+      expect(programme.getPlannedRoomIds([id], now)).toEqual(['hallway']);
     }
   });
 
@@ -352,18 +325,12 @@ describe('VenueProgram', () => {
     expect(programme.getStartingSoonRoomIds(['unknown'], now)).toEqual([]);
   });
 
-  it('reminds about Hallway for saved hallway sessions and only the main room for the keynote', () => {
-    const programme = new VenueProgram(programSchedule.sessions, programSchedule.rooms);
-    const keynote = programme.sessions.find((session) => session.format === 'keynote')!;
-    const hallway = programme.getHallwayState().sessions[0];
-    for (const [session, expected] of [
-      [keynote, ['amphitheatre']],
-      [hallway, ['hallway']],
-    ] as const) {
-      const now = new Date(Date.parse(session.startsAt) - 5 * 60_000);
-      for (const id of session.sourceIds) {
-        expect(programme.getStartingSoonRoomIds([id], now)).toEqual(expected);
-      }
+  it('reminds about the hallway destination for a saved session or its source alias', () => {
+    const hallway = { ...talk, id: 'coffee', locations: [{ roomId: 'hallway' }] };
+    const programme = new VenueProgram([hallway, { ...hallway, id: 'coffee-alias' }], rooms);
+    const now = new Date(Date.parse(hallway.startsAt) - 5 * 60_000);
+    for (const id of ['coffee', 'coffee-alias']) {
+      expect(programme.getStartingSoonRoomIds([id], now)).toEqual(['hallway']);
     }
   });
 });

@@ -66,6 +66,16 @@ export default {
     title: 'Our philosophy:',
     description: 'Community, Sharing and Open Source Technologies',
   },
+  feedback: {
+    welcome:
+      'Welcome to KCD Provence! Explore the programme, meet the community, and share feedback on the talks you attend.',
+    title: 'Attended a talk?',
+    description:
+      'Your feedback helps speakers improve their next session. Share what helped you and what could improve.',
+    action: 'Give feedback on a session',
+    thanks:
+      'Thank you for being part of KCD Provence. Help our speakers by sharing feedback on the talks you attended.',
+  },
   countdownLabels: {
     days: 'days',
     hours: 'hours',

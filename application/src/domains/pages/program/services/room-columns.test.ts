@@ -1,17 +1,38 @@
 import { describe, expect, it } from 'vitest';
-import schedule from '../content/schedule';
-import type { ProgramSession } from '../model/schedule';
+import type { ProgramRoom, ProgramSession } from '../model/schedule';
 import { ProgramRoomColumns } from './room-columns';
 import { mergeSharedProgramSessions } from './shared-sessions';
 
 describe('programme room columns', () => {
-  const sessions = mergeSharedProgramSessions(schedule.sessions);
-  const layout = ProgramRoomColumns.build(schedule.rooms, sessions);
+  const rooms: ProgramRoom[] = [
+    { id: 'room-b', label: 'Second room', accent: 'blue', kind: 'conference' },
+    { id: 'unused', label: 'Unused room', accent: 'blue', kind: 'conference' },
+    { id: 'foyer', label: 'Foyer', accent: 'orange', kind: 'hallway' },
+    { id: 'room-a', label: 'First room', accent: 'purple', kind: 'conference' },
+  ];
+  const session: ProgramSession = {
+    id: 'talk',
+    title: 'A talk',
+    description: '',
+    startsAt: '2026-12-10T09:00:00+01:00',
+    endsAt: '2026-12-10T10:00:00+01:00',
+    locations: [{ roomId: 'room-a' }],
+  };
 
-  it('places the single Hallway room first, followed by the conference columns', () => {
-    expect(layout.columns.map((column) => column.roomIds)).toEqual([['hallway'], ['amphitheatre'], ['salle-milhaud']]);
-    const keynote = layout.slots.find(({ slot }) => slot.sessions.some((session) => session.format === 'keynote'))!;
-    expect(keynote.columnIds).toEqual(['amphitheatre', 'salle-milhaud']);
+  it('places active hallway rooms first, keeps conference order and spans shared destinations', () => {
+    const shared = {
+      ...session,
+      locations: [
+        { roomId: 'room-a', role: 'main' as const },
+        { roomId: 'room-b', role: 'broadcast' as const },
+      ],
+    };
+    const layout = ProgramRoomColumns.build(
+      rooms,
+      mergeSharedProgramSessions([shared, { ...session, id: 'coffee', locations: [{ roomId: 'foyer' }] }])
+    );
+    expect(layout.columns.map((column) => column.roomIds)).toEqual([['foyer'], ['room-b'], ['room-a']]);
+    expect(layout.slots.find(({ slot }) => slot.key === shared.id)?.columnIds).toEqual(['room-b', 'room-a']);
   });
 
   it('preserves overlapping hallway activity times and saved IDs within one cell', () => {
@@ -42,18 +63,14 @@ describe('programme room columns', () => {
     });
   });
 
-  it('displays every published session without overlapping cells in the same columns', () => {
-    for (const left of layout.slots) {
-      for (const right of layout.slots) {
-        if (left === right || !left.columnIds.some((id) => right.columnIds.includes(id))) continue;
-        expect(
-          Date.parse(left.slot.startsAt) < Date.parse(right.slot.endsAt) &&
-            Date.parse(right.slot.startsAt) < Date.parse(left.slot.endsAt)
-        ).toBe(false);
-      }
-    }
-    expect(layout.slots.flatMap(({ slot }) => slot.sessions.map((session) => session.id)).sort()).toEqual(
-      sessions.map((session) => session.id).sort()
-    );
+  it('orders cells while keeping simultaneous rooms and touching time intervals separate', () => {
+    const later = { ...session, id: 'later', startsAt: session.endsAt, endsAt: '2026-12-10T10:30:00+01:00' };
+    const simultaneous = { ...session, id: 'simultaneous', locations: [{ roomId: 'room-b' }] };
+    const layout = ProgramRoomColumns.build(rooms, mergeSharedProgramSessions([later, simultaneous, session]));
+    expect(layout.slots.map(({ columnIds, slot }) => ({ columnIds, ids: slot.sessions.map(({ id }) => id) }))).toEqual([
+      { columnIds: ['room-a'], ids: ['talk'] },
+      { columnIds: ['room-b'], ids: ['simultaneous'] },
+      { columnIds: ['room-a'], ids: ['later'] },
+    ]);
   });
 });

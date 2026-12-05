@@ -1,12 +1,14 @@
 ---
 import { Icon } from 'astro-icon/components';
-import { eventMeta, formatEventDate } from '~/domains/event/config/event';
+import { eventFeedback, eventMeta, formatEventDate } from '~/domains/event/config/event';
 import programSchedule from '~/domains/pages/program/content/schedule';
 import { isProgramEnabled } from '~/domains/pages/routing/page-flags';
 import { venueInterface } from '~/domains/pages/venue-map/content/interface';
 import { venueLayout } from '~/domains/pages/venue-map/model/venue-layout';
 import { venuePresentation } from '~/domains/pages/venue-map/model/venue-presentation';
+import { VenueProgram } from '~/domains/pages/venue-map/services/venue-program';
 import { type AppLang, getLocalizedPagePath } from '~/i18n/routes';
+import VenueSessionDetails from './VenueSessionDetails.astro';
 import './venue-map.css';
 import '../../program/components/session-reminder.css';
 
@@ -16,6 +18,7 @@ interface Props {
 const { lang } = Astro.props;
 const copy = venueInterface[lang];
 const programEnabled = isProgramEnabled();
+const sessions = programEnabled ? new VenueProgram(programSchedule.sessions, programSchedule.rooms).sessions : [];
 const programUrl = getLocalizedPagePath(lang, 'program');
 const primaryRooms = venuePresentation.rooms.filter((room) => copy.roomDetails[room.id]?.trim());
 const conferenceRoomIds = new Set<string>(
@@ -24,11 +27,11 @@ const conferenceRoomIds = new Set<string>(
 const sessionRooms = programEnabled
   ? primaryRooms.filter((room) => room.programRoomId && conferenceRoomIds.has(room.programRoomId))
   : [];
-const mapLabels = primaryRooms.filter((room) => !sessionRooms.includes(room));
 const name = (room: (typeof primaryRooms)[number]) => copy.roomNames[room.id] ?? room.name;
 const payload = JSON.stringify({
   lang,
   timeZone: eventMeta.timeZone,
+  feedbackProjectId: eventFeedback?.projectId,
   programEnabled,
   rooms: programSchedule.rooms,
   sessions: programEnabled ? programSchedule.sessions : [],
@@ -37,6 +40,7 @@ const payload = JSON.stringify({
 
 <venue-map class="venue-map" data-lang={lang}>
   <script is:inline type="application/json" data-venue-config set:html={payload} />
+  {sessions.map((session) => <VenueSessionDetails session={session} lang={lang} />)}
   <section class="venue-stage" aria-label={copy.mapLabel}>
     <header class="venue-toolbar">
       <div class="venue-heading" title={copy.subtitle}>
@@ -196,11 +200,17 @@ const payload = JSON.stringify({
           ))}
         </svg>
         <div class="venue-labels" data-labels hidden>
-          {mapLabels.map((room) => (
-            <button type="button" class="venue-room-label" data-room={room.id} aria-pressed="false">
+          {primaryRooms.map((room) => (
+            <button
+              type="button"
+              class="venue-room-label"
+              data-room={room.id}
+              data-session-room={sessionRooms.includes(room) || undefined}
+              aria-pressed="false"
+            >
               {room.id === 'entrance' && <Icon name="tabler:door-enter" />}
               <span>{name(room)}</span>
-              {room.level && <span class="venue-label-level">{copy.firstFloor}</span>}
+              {room.level && <span class="venue-label-level"> · {copy.firstFloor}</span>}
               {programEnabled && room.programRoomId && (
                 <>
                   <span class="venue-planned-marker" data-room-planned hidden>
@@ -216,19 +226,19 @@ const payload = JSON.stringify({
           ))}
         </div>
         <p class="venue-load-status" data-load-status role="status" hidden>{copy.loading}</p>
+        <p class="venue-interaction-hint" id="venue-interaction-hint" data-interaction-hint hidden>
+          {copy.interactionHint}
+        </p>
         <div class="venue-view-controls" data-view-controls hidden>
-          <div class="venue-scene-controls" data-scene-controls hidden>
-            <button
-              type="button"
-              class="venue-touch-toggle"
-              data-action="interact"
-              aria-pressed="false"
-              aria-label={copy.interact}
-              title={copy.interact}
-              hidden
-            >
-              <Icon name="tabler:hand-move" /><span>3D</span>
+          <div class="venue-mode-switch" role="group" aria-label={copy.mapView} data-mode-switch>
+            <button type="button" data-action="view-2d" data-view-option="2d" aria-pressed="true" title={copy.view2d}>
+              2D
             </button>
+            <button type="button" data-action="view-3d" data-view-option="3d" aria-pressed="false" title={copy.view3d}>
+              3D
+            </button>
+          </div>
+          <div class="venue-scene-controls" data-scene-controls hidden>
             <button type="button" data-action="reset" aria-label={copy.reset} title={copy.reset}>
               <Icon name="tabler:rotate-clockwise" />
             </button>
@@ -278,19 +288,47 @@ const payload = JSON.stringify({
       aria-labelledby="venue-room-title"
     >
       <div class="venue-panel-heading">
-        <span class="venue-panel-eyebrow" data-panel-eyebrow>{formatEventDate(lang)}</span
-        ><button type="button" data-action="close" aria-label={copy.close}><Icon name="tabler:x" /></button>
+        <button type="button" class="venue-panel-back" data-action="session-back" hidden>
+          <Icon name="tabler:arrow-left" /><span>{copy.backToSessions}</span>
+        </button>
+        <span class="venue-panel-eyebrow" data-panel-eyebrow>{formatEventDate(lang)}</span>
+        <button type="button" class="venue-panel-close" data-action="close" aria-label={copy.close}>
+          <Icon name="tabler:x" />
+        </button>
       </div>
-      <h2 id="venue-room-title" data-room-title tabindex="-1"></h2>
-      <p class="venue-room-note" data-room-note hidden></p>
-      <p class="venue-room-description" data-room-description></p>
-      <button type="button" class="venue-related-room" data-related-room hidden></button>
-      <div data-room-sessions class="venue-session-list"></div>
-      <details class="venue-all-sessions" data-all-sessions hidden>
-        <summary>{copy.allSessions}</summary>
-        <div data-all-session-list></div>
-      </details>
-      <p class="venue-live-note" data-live-note hidden>{copy.liveNote}</p>
+      <div class="venue-panel-pages">
+        <div class="venue-panel-page" data-room-view>
+          <h2 id="venue-room-title" data-room-title tabindex="-1"></h2>
+          <p class="venue-room-note" data-room-note hidden></p>
+          <p class="venue-room-description" data-room-description></p>
+          <button type="button" class="venue-related-room" data-related-room hidden></button>
+          <div data-room-sessions class="venue-session-list"></div>
+          <details class="venue-all-sessions" data-all-sessions hidden>
+            <summary>{copy.allSessions}</summary>
+            <div data-all-session-list></div>
+          </details>
+          <p class="venue-live-note" data-live-note hidden>{copy.liveNote}</p>
+        </div>
+        <div class="venue-panel-page" id="venue-session-view" data-session-view hidden inert>
+          <div class="venue-session-kicker">
+            <span class="venue-session-status" data-detail-status></span>
+            <span data-detail-time></span>
+          </div>
+          <h2 id="venue-session-title" data-session-title tabindex="-1"></h2>
+          <p class="venue-session-speakers" data-detail-rooms></p>
+          <p class="venue-session-speakers" data-detail-speakers></p>
+          <div data-session-content></div>
+        </div>
+      </div>
+      <footer class="venue-session-actions" data-session-actions hidden>
+        <button type="button" class="venue-save" data-detail-save></button>
+        <a class="venue-program-link" data-detail-program href={programUrl}>
+          {copy.viewProgram}<Icon name="tabler:arrow-up-right" aria-hidden="true" />
+        </a>
+        <a class="venue-feedback-link" data-detail-feedback data-session-feedback hidden>
+          <Icon name="tabler:message-circle" aria-hidden="true" />{copy.feedbackLabel}
+        </a>
+      </footer>
     </section>
   </section>
   <span class="sr-only" data-announcement role="status" aria-live="polite"></span>
