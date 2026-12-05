@@ -28,9 +28,31 @@ Use the zoom and reset controls to adjust the view. If 3D rendering is unavailab
 the map provides an interactive 2D fallback. Without JavaScript, the static map,
 room labels, and programme link remain available.
 
+## Give feedback
+
+Use "Give feedback" on a talk's card or in its details to open that session in
+OpenFeedback in a new tab. The action becomes more prominent after its scheduled
+end. Breaks and other entries without speakers have no feedback action.
+
+For 30 minutes after a saved talk ends, a dismissible reminder appears above the
+programme filters. It asks whether you attended, since saving a talk does not
+confirm attendance. It shows the most recently finished eligible saved talk and
+remains available when live view hides that talk or other filters exclude it.
+Fullscreen presentations hide the reminder with the programme controls.
+
+Dismissing a reminder keeps the talk in your agenda. Dismissals are saved in your
+browser for this event and synchronized across tabs. If browser storage is
+unavailable, they last only for the current document. Opening OpenFeedback does
+not dismiss the reminder or mark feedback as submitted.
+
+The homepage shows a feedback invitation during the event. After the last
+scheduled slot, feedback becomes its main action. These changes follow the
+published schedule and your device's clock; they do not detect delays. Session
+links and a homepage feedback link also work without JavaScript.
+
 ## Live view and fullscreen
 
-Enable "Live view" on the programme to highlight current sessions and dim past ones.
+Enable "Live view" on the programme to highlight current sessions and hide past ones.
 Activity follows the published timetable and your device's clock; it does not detect
 delays or unannounced room changes. Refresh the page to load a newly published schedule.
 

@@ -1,4 +1,5 @@
 import { type ProgramCalendarEvent, ProgramCalendarExporter } from '~/domains/pages/program/services/calendar-exporter';
+import { ProgramFeedback } from '~/domains/pages/program/services/feedback';
 import { ProgramLiveView } from '~/domains/pages/program/services/live-view';
 import { ProgramSearchTextNormalizer } from '~/domains/pages/program/services/search-text-normalizer';
 import { ProgramSelectionCodec } from '~/domains/pages/program/services/selection-codec';
@@ -49,6 +50,8 @@ export class ProgramScheduleElement extends HTMLElement {
   liveRefreshTimer: number | null = null;
   selectionStore: ProgramSelectionStore | null = null;
   unsubscribeSelection: (() => void) | null = null;
+  feedbackDismissals: ProgramSelectionStore | null = null;
+  unsubscribeFeedback: (() => void) | null = null;
   private connectionVersion = 0;
   private selectionConflictAbort: AbortController | null = null;
 
@@ -70,6 +73,14 @@ export class ProgramScheduleElement extends HTMLElement {
       canonicalIds: this.canonicalIds,
       storageKey: this.storageKey,
     });
+    if (this.dataset.feedbackEventId) {
+      this.feedbackDismissals = new ProgramSelectionStore({
+        validIds: this.validIds,
+        canonicalIds: this.canonicalIds,
+        storageKey: `cnp-program-feedback-dismissed:${this.dataset.feedbackEventId}`,
+      });
+      this.unsubscribeFeedback = this.feedbackDismissals.subscribe(() => this.applyFeedbackState());
+    }
     this.slots = [...this.querySelectorAll<HTMLElement>('[data-program-slot]')];
     this.roomHeaders = [...this.querySelectorAll<HTMLElement>('[data-program-room-header]')];
     this.roomGrid = this.querySelector<HTMLElement>('[data-program-room-grid]');
@@ -109,6 +120,7 @@ export class ProgramScheduleElement extends HTMLElement {
     this.addEventListener('click', this.handleCardClick);
     this.shareButton?.addEventListener('click', this.handleShare);
     this.exportButton?.addEventListener('click', this.handleExport);
+    this.querySelector('[data-feedback-dismiss]')?.addEventListener('click', this.handleFeedbackDismiss);
     window.addEventListener(AppClock.changeEvent, this.handleClockChange);
     document.addEventListener('visibilitychange', this.handleVisibilityChange);
     this.setupFullscreen();
@@ -122,6 +134,8 @@ export class ProgramScheduleElement extends HTMLElement {
     this.selectionConflictAbort = null;
     this.unsubscribeSelection?.();
     this.unsubscribeSelection = null;
+    this.unsubscribeFeedback?.();
+    this.unsubscribeFeedback = null;
     this.searchInput?.removeEventListener('input', this.handleFilters);
     this.roomSelect?.removeEventListener('change', this.handleFilters);
     this.selectedToggle?.removeEventListener('change', this.handleFilters);
@@ -131,6 +145,7 @@ export class ProgramScheduleElement extends HTMLElement {
     this.removeEventListener('click', this.handleCardClick);
     this.shareButton?.removeEventListener('click', this.handleShare);
     this.exportButton?.removeEventListener('click', this.handleExport);
+    this.querySelector('[data-feedback-dismiss]')?.removeEventListener('click', this.handleFeedbackDismiss);
     window.removeEventListener(AppClock.changeEvent, this.handleClockChange);
     document.removeEventListener('visibilitychange', this.handleVisibilityChange);
     this.fullscreenToggles.forEach((button) => button.removeEventListener('click', this.handleFullscreenToggle));
@@ -550,6 +565,7 @@ export class ProgramScheduleElement extends HTMLElement {
   applySelectionState() {
     const now = AppClock.now();
     this.cards.forEach((card) => {
+      card.dataset.feedbackReady = String(Date.parse(card.dataset.endsAt || '') <= now.getTime());
       const id = card.dataset.sessionId || '';
       const toggle = card.querySelector<HTMLButtonElement>('[data-program-toggle]');
       const isSelected = this.selectedIds.has(id);
@@ -599,7 +615,48 @@ export class ProgramScheduleElement extends HTMLElement {
     if (this.clearSelectionButton) {
       this.clearSelectionButton.disabled = this.selectedIds.size === 0;
     }
+    this.applyFeedbackState();
   }
+
+  private feedbackSessions() {
+    return this.cards
+      .filter((card) => card.dataset.feedbackUrl)
+      .map((card) => ({
+        id: card.dataset.sessionId || '',
+        title: card.dataset.sessionTitle || '',
+        endsAt: card.dataset.endsAt || '',
+        url: card.dataset.feedbackUrl || '',
+      }));
+  }
+
+  applyFeedbackState() {
+    const reminder = this.querySelector<HTMLElement>('[data-feedback-reminder]');
+    const title = this.querySelector<HTMLElement>('[data-feedback-title]');
+    const link = this.querySelector<HTMLAnchorElement>('[data-feedback-link]');
+    if (!reminder || !title || !link || !this.feedbackDismissals) return;
+    const session = ProgramFeedback.reminder(
+      this.feedbackSessions(),
+      this.selectedIds,
+      new Set(this.feedbackDismissals.getIds()),
+      AppClock.now()
+    );
+    reminder.hidden = !session;
+    reminder.dataset.sessionId = session?.id ?? '';
+    if (!session) return;
+    const text = (this.dataset.feedbackPrompt || '').replace('{title}', () => session.title);
+    if (title.textContent !== text) title.textContent = text;
+    link.href = session.url;
+  }
+
+  private handleFeedbackDismiss = () => {
+    const reminder = this.querySelector<HTMLElement>('[data-feedback-reminder]');
+    const id = reminder?.dataset.sessionId;
+    if (!id || !this.feedbackDismissals) return;
+    this.feedbackDismissals.setIds([...this.feedbackDismissals.getIds(), id]);
+    this.applyFeedbackState();
+    if (reminder.hidden) this.selectedToggle?.focus();
+    else this.querySelector<HTMLAnchorElement>('[data-feedback-link]')?.focus();
+  };
 
   applyLiveState() {
     const liveNowLabel = this.dataset.liveNow || '';
@@ -707,14 +764,16 @@ export class ProgramScheduleElement extends HTMLElement {
       })),
       now
     );
-    if (!next) return;
+    const expiry = ProgramFeedback.nextExpiry(this.feedbackSessions(), now);
+    const nextTime = Math.min(next?.getTime() ?? Infinity, expiry?.getTime() ?? Infinity);
+    if (!Number.isFinite(nextTime)) return;
     this.liveRefreshTimer = window.setTimeout(
       () => {
         this.applyLiveState();
         this.handleFilters();
         this.syncLiveRefreshTimer();
       },
-      Math.min(86_400_000, Math.max(100, next.getTime() - now.getTime() + 50))
+      Math.min(86_400_000, Math.max(100, nextTime - now.getTime() + 50))
     );
   }
 

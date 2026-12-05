@@ -37,6 +37,7 @@ export interface I18NConfig {
 export interface EventConfig {
   startsAt: string;
   timeZone: string;
+  feedback?: { projectId: string; url: string };
   city: string;
   place: string;
   cfp: {

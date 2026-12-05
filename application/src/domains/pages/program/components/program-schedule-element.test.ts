@@ -112,6 +112,82 @@ describe('saved-session reminders', () => {
 });
 
 describe('programme agenda lifecycle', () => {
+  it('keeps feedback outside live filtering, expires it, and persists dismissals separately from the agenda', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-10T09:29:59Z'));
+    Object.assign(window, { setTimeout, clearTimeout });
+    window.location.href = 'https://example.test/program?live=true';
+    window.localStorage.setItem('cnp-program-selection', 'talk');
+    const element = new ScheduleElement();
+    Object.assign(element.dataset, {
+      sessionIds: 'talk',
+      feedbackEventId: 'event',
+      feedbackPrompt: 'Did you attend "{title}"?',
+    });
+    const card = {
+      dataset: {
+        sessionId: 'talk',
+        sessionTitle: 'A talk',
+        startsAt: '2026-12-10T09:00:00Z',
+        endsAt: '2026-12-10T09:30:00Z',
+        feedbackUrl: 'https://openfeedback.io/event/2026-12-10/talk',
+      },
+      hidden: false,
+      classList: { toggle: vi.fn() },
+      querySelector: () => null,
+    };
+    const reminder = { hidden: true, dataset: {} };
+    const title = { textContent: '' };
+    const link = { href: '', focus: vi.fn() };
+    const dismiss = new EventTarget();
+    const nodes = new Map<string, unknown>([
+      ['[data-feedback-reminder]', reminder],
+      ['[data-feedback-title]', title],
+      ['[data-feedback-link]', link],
+      ['[data-feedback-dismiss]', dismiss],
+    ]);
+    vi.spyOn(element, 'querySelector').mockImplementation(
+      (selector) => (nodes.get(selector) ?? null) as HTMLElement | null
+    );
+    vi.spyOn(element, 'querySelectorAll').mockImplementation(
+      (selector) => (selector === '[data-program-session]' ? [card] : []) as unknown as NodeListOf<HTMLElement>
+    );
+    element.connectedCallback();
+    await Promise.resolve();
+    expect(reminder.hidden).toBe(true);
+
+    vi.advanceTimersByTime(1_100);
+    expect(card.hidden).toBe(true);
+    expect(reminder.hidden).toBe(false);
+    expect(title.textContent).toBe('Did you attend "A talk"?');
+    expect(link.href).toBe(card.dataset.feedbackUrl);
+
+    vi.advanceTimersByTime(30 * 60_000);
+    expect(reminder.hidden).toBe(true);
+    expect(vi.getTimerCount()).toBe(0);
+
+    vi.setSystemTime(new Date('2026-12-10T09:31:00Z'));
+    window.dispatchEvent(new Event(AppClock.changeEvent));
+    expect(reminder.hidden).toBe(false);
+    dismiss.dispatchEvent(new Event('click'));
+    expect(reminder.hidden).toBe(true);
+    expect(element.selectionStore?.getIds()).toEqual(['talk']);
+    expect(element.feedbackDismissals?.getIds()).toEqual(['talk']);
+
+    element.disconnectedCallback();
+    expect(vi.getTimerCount()).toBe(0);
+    element.connectedCallback();
+    await Promise.resolve();
+    expect(reminder.hidden).toBe(true);
+    element.disconnectedCallback();
+    element.dataset.feedbackEventId = 'another-event';
+    element.connectedCallback();
+    await Promise.resolve();
+    expect(reminder.hidden).toBe(false);
+    element.disconnectedCallback();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it('refreshes on clock changes and visibility resume, and removes both listeners on disconnect', async () => {
     const element = new ScheduleElement();
     vi.spyOn(element, 'loadSelection').mockResolvedValue(undefined);

@@ -1,0 +1,32 @@
+---
+import { eventFeedback, eventMeta } from '~/domains/event/config/event';
+import schedule from '~/domains/pages/program/content/schedule';
+
+const startsAt = Date.parse(eventMeta.startsAt);
+const endsAt = Math.max(startsAt, ...schedule.sessions.map((session) => Date.parse(session.endsAt)));
+const now = Date.now();
+const phase = !eventFeedback || now < startsAt ? 'before' : now < endsAt ? 'during' : 'after';
+---
+
+<home-feedback
+  class="block"
+  data-enabled={Boolean(eventFeedback)}
+  data-starts-at={startsAt}
+  data-ends-at={endsAt}
+  data-phase={phase}
+>
+  <slot />
+</home-feedback>
+
+<style is:global>
+home-feedback:not([data-phase="during"]) [data-home-during-event],
+home-feedback:not([data-phase="after"]) [data-home-after-event],
+home-feedback[data-phase="after"] [data-home-before-end],
+home-feedback:not([data-phase="before"]) [data-home-before-start] {
+  display: none;
+}
+</style>
+
+<script>
+import './home-feedback-element';
+</script>
