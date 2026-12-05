@@ -1,5 +1,6 @@
 import { AppClock } from '~/shared/time/app-clock';
 import type { ProgramRoom, ProgramSession } from '../../program/model/schedule';
+import { ProgramFeedback } from '../../program/services/feedback';
 import { ProgramLiveView } from '../../program/services/live-view';
 import { ProgramSelectionStore } from '../../program/services/selection-store';
 import { type VenueInterface, venueInterface } from '../content/interface';
@@ -14,6 +15,7 @@ import { VenueProgram } from '../services/venue-program';
 interface VenueConfig {
   lang: 'fr' | 'en';
   timeZone: string;
+  feedbackProjectId?: string;
   programEnabled: boolean;
   rooms: ProgramRoom[];
   sessions: ProgramSession[];
@@ -30,8 +32,17 @@ class VenueMapElement extends HTMLElement {
   private startingSoonRooms = new Set<string>();
   private startingSoonSessions = new Set<string>();
   private agendaOpen = false;
+  private activeSessionId: string | null = null;
+  private listScrollTop = 0;
+  private panelAnimations: Animation[] = [];
   private panelOpener: HTMLElement | SVGElement | null = null;
   private scene: VenueScene | null = null;
+  private viewMode: '2d' | '3d' = '2d';
+  private viewChosen = false;
+  private sceneLoading = false;
+  private sceneUnavailable = false;
+  private sceneRequest = 0;
+  private inView = false;
   private fullscreen: VenueFullscreen | null = null;
   private fullscreenActive = false;
   private projectedRooms: ProjectedRoom[] = [];
@@ -51,7 +62,10 @@ class VenueMapElement extends HTMLElement {
     if (!configText) return;
     this.config = JSON.parse(configText) as VenueConfig;
     this.copy = venueInterface[this.config.lang];
-    this.setHidden('[data-load-status]', false);
+    this.viewMode = this.mobile.matches ? '2d' : '3d';
+    this.viewChosen = false;
+    this.sceneUnavailable = false;
+    this.inView = false;
     this.program = new VenueProgram(this.config.sessions, this.config.rooms);
     this.store = new ProgramSelectionStore({
       validIds: this.program.validIds,
@@ -76,8 +90,11 @@ class VenueMapElement extends HTMLElement {
     panel?.addEventListener('toggle', this.handlePopoverToggle);
     this.popoverObserver = new ResizeObserver(this.positionPopover);
     if (panel) this.popoverObserver.observe(panel);
-    this.connectorObserver = new ResizeObserver(this.positionGlobalCard);
-    for (const element of this.querySelectorAll('.venue-canvas-wrap, [data-global-card]')) {
+    this.connectorObserver = new ResizeObserver(() => {
+      this.positionFlatLabels();
+      this.positionGlobalCard();
+    });
+    for (const element of this.querySelectorAll('.venue-canvas-wrap, [data-model-viewport], [data-global-card]')) {
       this.connectorObserver.observe(element);
     }
     window.addEventListener('resize', this.positionPopover);
@@ -91,6 +108,8 @@ class VenueMapElement extends HTMLElement {
     this.themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     this.fullscreen = new VenueFullscreen(this, this.updateFullscreen);
     this.setHidden('[data-view-controls]', false);
+    this.showFlatMap();
+    this.syncViewControls();
     this.refresh();
     const connection = ++this.connection;
     if ('IntersectionObserver' in window) {
@@ -98,6 +117,7 @@ class VenueMapElement extends HTMLElement {
         (entries) => {
           if (entries.some((entry) => entry.isIntersecting)) {
             this.observer?.disconnect();
+            this.inView = true;
             void this.loadScene(connection);
           }
         },
@@ -105,12 +125,16 @@ class VenueMapElement extends HTMLElement {
       );
       this.observer.observe(this);
     } else {
+      this.inView = true;
       void this.loadScene(connection);
     }
   }
 
   disconnectedCallback() {
     this.connection++;
+    this.sceneRequest++;
+    this.sceneLoading = false;
+    this.inView = false;
     this.fullscreen?.dispose();
     this.fullscreen = null;
     this.fullscreenActive = false;
@@ -136,6 +160,8 @@ class VenueMapElement extends HTMLElement {
     this.projectedRooms = [];
     this.removeEventListener('click', this.handleClick);
     this.removeEventListener('keydown', this.handleKeydown);
+    this.panelAnimations.forEach((animation) => animation.cancel());
+    this.panelAnimations = [];
     document.removeEventListener('pointerdown', this.handleRoomListOutside);
     document.removeEventListener('visibilitychange', this.handleVisibility);
     window.removeEventListener(AppClock.changeEvent, this.handleVisibility);
@@ -143,11 +169,16 @@ class VenueMapElement extends HTMLElement {
   }
 
   private async loadScene(connection: number) {
+    if (this.viewMode !== '3d' || this.scene || this.sceneLoading || this.sceneUnavailable) return;
+    const request = ++this.sceneRequest;
+    this.sceneLoading = true;
+    this.syncViewControls();
     try {
       const { VenueScene } = await import('../rendering/venue-scene');
-      if (!this.isConnected || connection !== this.connection) return;
+      if (!this.isConnected || connection !== this.connection || request !== this.sceneRequest) return;
       const container = this.querySelector<HTMLElement>('[data-renderer]');
       if (!container) return;
+      container.hidden = false;
       this.scene = new VenueScene({
         container,
         theme: this.currentTheme(),
@@ -158,16 +189,20 @@ class VenueMapElement extends HTMLElement {
       });
       this.scene.select(this.selectedRoom);
       this.scene.setPlannedRooms(this.plannedRooms);
+      this.scene.setInteractive(true);
       this.setHidden('[data-fallback]', true);
       this.setHidden('[data-labels]', false);
       this.setHidden('[data-session-cards]', !this.config.programEnabled);
-      this.setHidden('[data-load-status]', true);
-      this.setHidden('[data-scene-controls]', false);
-      this.handleViewport();
       this.dataset.rendererReady = 'true';
+      this.scene.resize();
       this.positionPopover();
     } catch {
-      if (connection === this.connection) this.showFallback();
+      if (connection === this.connection && request === this.sceneRequest) this.showFallback();
+    } finally {
+      if (request === this.sceneRequest) {
+        this.sceneLoading = false;
+        this.syncViewControls();
+      }
     }
   }
 
@@ -176,28 +211,54 @@ class VenueMapElement extends HTMLElement {
   }
 
   private showFallback() {
+    this.sceneUnavailable = true;
+    this.viewMode = '2d';
+    this.showFlatMap();
+    this.syncViewControls();
+  }
+
+  private showFlatMap() {
+    this.sceneRequest++;
+    this.sceneLoading = false;
     this.scene?.dispose();
     this.scene = null;
+    this.projectedRooms = [];
+    this.setHidden('[data-renderer]', true);
     this.setHidden('[data-fallback]', false);
-    this.setHidden('[data-labels]', true);
+    this.setHidden('[data-labels]', false);
     this.setHidden('[data-session-cards]', true);
     this.setHidden('[data-scene-controls]', true);
-    this.setHidden('[data-action="interact"]', true);
-    const status = this.querySelector<HTMLElement>('[data-load-status]');
-    if (status) {
-      status.textContent = this.copy.fallback;
-      status.hidden = false;
-    }
     this.dataset.rendererReady = 'fallback';
+    this.positionFlatLabels();
     this.positionGlobalCard();
     this.positionPopover();
   }
 
   private positionLabels(positions: ProjectedRoom[]) {
     this.projectedRooms = positions;
+    this.positionRoomCards(positions);
+    this.positionRoomLabels(positions);
+    this.positionGlobalCard();
+    this.positionPopover();
+  }
+
+  private positionFlatLabels() {
+    if (this.scene) return;
+    const svg = this.querySelector<SVGSVGElement>('[data-fallback]');
+    const matrix = svg?.getScreenCTM();
+    const frame = this.querySelector('[data-labels]')?.getBoundingClientRect();
+    if (!matrix || !frame) return;
+    this.positionRoomLabels(
+      venuePresentation.rooms.map((room) => {
+        const point = new DOMPoint(...room.label).matrixTransform(matrix);
+        return { id: room.id, x: point.x - frame.left, y: point.y - frame.top, visible: true };
+      })
+    );
+  }
+
+  private positionRoomLabels(positions: Pick<ProjectedRoom, 'id' | 'x' | 'y' | 'visible'>[]) {
     const canvas = this.querySelector<HTMLElement>('[data-labels]');
     if (!canvas) return;
-    this.positionRoomCards(positions);
     const placed: { left: number; right: number; top: number; bottom: number }[] = [];
     // Keep the main entrance visible, then prefer the selected room and main spaces on narrow screens.
     const priority = [
@@ -216,6 +277,10 @@ class VenueMapElement extends HTMLElement {
     for (const position of [...positions].sort((a, b) => rank(a.id) - rank(b.id))) {
       const label = canvas.querySelector<HTMLButtonElement>(`.venue-room-label[data-room="${position.id}"]`);
       if (!label) continue;
+      if (this.scene && label.hasAttribute('data-session-room')) {
+        label.style.visibility = 'hidden';
+        continue;
+      }
       const width = label.offsetWidth || 90;
       const height = label.offsetHeight || 28;
       const x = Math.max(width / 2 + 4, Math.min(canvas.clientWidth - width / 2 - 4, position.x));
@@ -234,8 +299,6 @@ class VenueMapElement extends HTMLElement {
       label.style.visibility = position.visible && !overlap ? 'visible' : 'hidden';
       if (position.visible && !overlap) placed.push(box);
     }
-    this.positionGlobalCard();
-    this.positionPopover();
   }
 
   private positionGlobalCard = () => {
@@ -357,19 +420,44 @@ class VenueMapElement extends HTMLElement {
   }
 
   private handleViewport = () => {
-    this.scene?.setInteractive(!this.mobile.matches);
-    this.setHidden('[data-action="interact"]', !this.mobile.matches || !this.scene);
-    const toggle = this.querySelector<HTMLButtonElement>('[data-action="interact"]');
-    toggle?.setAttribute('aria-pressed', 'false');
-    if (toggle) {
-      toggle.title = this.copy.interact;
-      toggle.setAttribute('aria-label', this.copy.interact);
-    }
+    if (!this.viewChosen && !this.sceneUnavailable) this.setViewMode(this.mobile.matches ? '2d' : '3d');
+    this.syncViewControls();
   };
+
+  private setViewMode(mode: '2d' | '3d') {
+    if (mode === this.viewMode || (mode === '3d' && this.sceneUnavailable)) return;
+    this.viewMode = mode;
+    if (mode === '2d') this.showFlatMap();
+    else if (this.inView || this.viewChosen) void this.loadScene(this.connection);
+    this.syncViewControls();
+  }
+
+  private syncViewControls() {
+    this.dataset.viewMode = this.viewMode;
+    this.setHidden('[data-scene-controls]', !this.scene);
+    this.setHidden('[data-interaction-hint]', !this.mobile.matches || !this.scene);
+    this.querySelector('[data-mode-switch]')?.setAttribute('aria-busy', String(this.sceneLoading));
+    for (const button of this.querySelectorAll<HTMLButtonElement>('[data-view-option]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.viewOption === this.viewMode));
+      button.disabled = button.dataset.viewOption === '3d' && this.sceneUnavailable;
+      button.title = button.disabled
+        ? this.copy.fallback
+        : button.dataset.viewOption === '2d'
+          ? this.copy.view2d
+          : this.copy.view3d;
+    }
+    const status = this.querySelector<HTMLElement>('[data-load-status]');
+    if (status) {
+      status.textContent = this.sceneUnavailable ? this.copy.fallback : this.copy.loading;
+      status.hidden = !this.sceneLoading && !this.sceneUnavailable;
+    }
+  }
 
   private handleClick = (event: MouseEvent) => {
     if (!(event.target instanceof Element)) return;
-    const target = event.target.closest<HTMLElement | SVGElement>('[data-action], [data-room], [data-save]');
+    const target = event.target.closest<HTMLElement | SVGElement>(
+      '[data-action], [data-room], [data-save], [data-session-open]'
+    );
     if (!target) return;
     if (target.dataset.room && this.isPublicRoom(target.dataset.room)) {
       event.preventDefault();
@@ -381,6 +469,10 @@ class VenueMapElement extends HTMLElement {
       if (ids.has(target.dataset.save)) ids.delete(target.dataset.save);
       else ids.add(target.dataset.save);
       this.store.setIds(ids);
+      return;
+    }
+    if (target.dataset.sessionOpen) {
+      this.openSession(target.dataset.sessionOpen);
       return;
     }
     switch (target.dataset.action) {
@@ -399,27 +491,153 @@ class VenueMapElement extends HTMLElement {
       case 'close':
         this.closePanel();
         break;
+      case 'session-back':
+        this.backToSessions();
+        break;
       case 'agenda':
+        this.activeSessionId = null;
+        this.switchPanelView(false, false);
         this.panelOpener = target;
         this.agendaOpen = true;
         this.selectedRoom = null;
         this.scene?.select(null);
         this.refresh();
         break;
-      case 'interact': {
-        const enabled = target.getAttribute('aria-pressed') !== 'true';
-        this.scene?.setInteractive(enabled);
-        target.setAttribute('aria-pressed', String(enabled));
-        const label = enabled ? this.copy.stopInteract : this.copy.interact;
-        target.setAttribute('title', label);
-        target.setAttribute('aria-label', label);
+      case 'view-2d':
+      case 'view-3d':
+        this.viewChosen = true;
+        this.setViewMode(target.dataset.action === 'view-2d' ? '2d' : '3d');
         break;
-      }
     }
   };
 
+  private openSession(id: string) {
+    const session = this.program.sessions.find((item) => item.id === id);
+    const template = this.querySelector<HTMLTemplateElement>(`[data-session-details-template="${CSS.escape(id)}"]`);
+    const content = this.querySelector('[data-session-content]');
+    const list = this.querySelector<HTMLElement>('[data-room-view]');
+    if (!session || !template || !content || !list) return;
+    this.listScrollTop = list.scrollTop;
+    this.activeSessionId = id;
+    content.replaceChildren(template.content.cloneNode(true));
+    const title = this.querySelector<HTMLElement>('[data-session-title]');
+    if (title) title.textContent = session.title;
+    const time = this.querySelector('[data-detail-time]');
+    if (time) time.textContent = `${this.time(session.startsAt)} - ${this.time(session.endsAt)}`;
+    const rooms = this.querySelector('[data-detail-rooms]');
+    if (rooms)
+      rooms.textContent = this.sessionRooms(id)
+        .map((room) =>
+          [this.roomName(room.id), this.sessionLocationLabel(id, room.programRoomId)].filter(Boolean).join(' · ')
+        )
+        .join(' / ');
+    const speakers = this.querySelector<HTMLElement>('[data-detail-speakers]');
+    if (speakers) {
+      speakers.textContent = session.speakers?.map((speaker) => speaker.name).join(' · ') ?? '';
+      speakers.hidden = !speakers.textContent;
+    }
+    const link = this.querySelector<HTMLAnchorElement>('[data-detail-program]');
+    if (link) link.hash = `program-session-${id}`;
+    this.updateSessionView();
+    this.switchPanelView(true);
+    const view = this.querySelector<HTMLElement>('[data-session-view]');
+    if (view) view.scrollTop = 0;
+    title?.focus({ preventScroll: true });
+  }
+
+  private backToSessions() {
+    const id = this.activeSessionId;
+    this.activeSessionId = null;
+    this.renderPanel();
+    this.switchPanelView(false);
+    const list = this.querySelector<HTMLElement>('[data-room-view]');
+    const opener = id ? list?.querySelector<HTMLElement>(`[data-session-open="${CSS.escape(id)}"]`) : null;
+    const allSessions = opener?.closest<HTMLDetailsElement>('[data-all-sessions]');
+    if (allSessions) allSessions.open = true;
+    if (list) list.scrollTop = this.listScrollTop;
+    (opener ?? this.querySelector<HTMLElement>('[data-room-title]'))?.focus({ preventScroll: true });
+    if (opener && list) {
+      const bounds = opener.getBoundingClientRect();
+      const viewport = list.getBoundingClientRect();
+      if (bounds.top < viewport.top || bounds.bottom > viewport.bottom) opener.scrollIntoView({ block: 'nearest' });
+    }
+  }
+
+  private switchPanelView(session: boolean, animate = true) {
+    const list = this.querySelector<HTMLElement>('[data-room-view]');
+    const detail = this.querySelector<HTMLElement>('[data-session-view]');
+    if (!list || !detail) return;
+    this.panelAnimations.forEach((animation) => animation.cancel());
+    this.panelAnimations = [];
+    const incoming = session ? detail : list;
+    const outgoing = session ? list : detail;
+    incoming.hidden = false;
+    incoming.inert = false;
+    incoming.removeAttribute('aria-hidden');
+    outgoing.inert = true;
+    outgoing.setAttribute('aria-hidden', 'true');
+    this.setHidden('[data-action="session-back"]', !session);
+    this.setHidden('[data-panel-eyebrow]', session);
+    this.setHidden('[data-session-actions]', !session);
+    this.querySelector('[data-panel]')?.setAttribute(
+      'aria-labelledby',
+      session ? 'venue-session-title' : 'venue-room-title'
+    );
+    if (!animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      outgoing.hidden = true;
+      return;
+    }
+    const direction = session ? 1 : -1;
+    const timing = { duration: 240, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' };
+    outgoing.hidden = false;
+    const leave = outgoing.animate(
+      [
+        { transform: 'translateX(0)', opacity: 1 },
+        { transform: `translateX(${-direction * 30}%)`, opacity: 0 },
+      ],
+      timing
+    );
+    const enter = incoming.animate(
+      [
+        { transform: `translateX(${direction * 100}%)`, opacity: 0 },
+        { transform: 'translateX(0)', opacity: 1 },
+      ],
+      timing
+    );
+    leave.onfinish = () => {
+      outgoing.hidden = true;
+    };
+    this.panelAnimations = [leave, enter];
+  }
+
+  private updateSessionView() {
+    const session = this.program.sessions.find((item) => item.id === this.activeSessionId);
+    if (!session) return;
+    const feedback = this.querySelector<HTMLAnchorElement>('[data-detail-feedback]');
+    if (feedback) this.updateFeedbackLink(feedback, session);
+    const state = ProgramLiveView.getState(session, AppClock.now());
+    const status = this.querySelector('[data-detail-status]');
+    if (status) {
+      status.textContent = state === 'live' ? this.copy.current : state === 'past' ? this.copy.past : this.copy.next;
+      status.classList.toggle('is-live', state === 'live');
+    }
+    const save = this.querySelector<HTMLButtonElement>('[data-detail-save]');
+    if (save) {
+      const saved = this.selectedIds.has(session.id);
+      save.dataset.save = session.id;
+      save.textContent = `${saved ? '✓' : '+'}  ${saved ? this.copy.saved : this.copy.save}`;
+      save.setAttribute('aria-pressed', String(saved));
+      save.setAttribute('aria-label', `${saved ? this.copy.remove : this.copy.save}: ${session.title}`);
+    }
+  }
+
   private handleKeydown = (event: KeyboardEvent) => {
     if (event.key !== 'Escape') return;
+    if (this.activeSessionId) {
+      event.preventDefault();
+      this.backToSessions();
+      return;
+    }
     const rooms = this.querySelector<HTMLDetailsElement>('.venue-room-list');
     if (rooms?.open) {
       event.preventDefault();
@@ -466,6 +684,8 @@ class VenueMapElement extends HTMLElement {
   };
 
   private closePanel(restoreFocus = true) {
+    this.activeSessionId = null;
+    this.switchPanelView(false, false);
     this.agendaOpen = false;
     this.selectedRoom = null;
     this.scene?.select(null);
@@ -492,6 +712,8 @@ class VenueMapElement extends HTMLElement {
 
   private selectRoom(id: string, opener?: HTMLElement | SVGElement) {
     if (!this.isPublicRoom(id)) return;
+    this.activeSessionId = null;
+    this.switchPanelView(false, false);
     const rooms = this.querySelector<HTMLDetailsElement>('.venue-room-list');
     if (rooms) rooms.open = false;
     if (opener?.closest('.venue-room-list')) {
@@ -512,7 +734,8 @@ class VenueMapElement extends HTMLElement {
   }
 
   private refresh() {
-    const focusedId = (document.activeElement as HTMLElement | null)?.dataset.save;
+    const focusedElement = document.activeElement as HTMLElement | null;
+    const focusedId = focusedElement?.dataset.save;
     const now = AppClock.now();
     this.startingSoonSessions = new Set(
       this.program.getStartingSoonSavedSessions(this.selectedIds, now).map((session) => session.id)
@@ -533,7 +756,8 @@ class VenueMapElement extends HTMLElement {
         .map((room) => room.id)
     );
     this.scene?.setPlannedRooms(this.plannedRooms);
-    this.renderPanel();
+    if (this.activeSessionId) this.updateSessionView();
+    else this.renderPanel();
     this.renderAgendaStrip(now);
     this.querySelectorAll<HTMLElement>('[data-room]').forEach((element) => {
       const selected = element.dataset.room === this.selectedRoom;
@@ -559,8 +783,9 @@ class VenueMapElement extends HTMLElement {
     this.renderRoomLabels();
     this.renderGlobalSession();
     if (this.scene && this.projectedRooms.length) this.positionLabels(this.projectedRooms);
+    else this.positionFlatLabels();
     this.syncPopover();
-    if (focusedId) {
+    if (focusedId && !focusedElement?.isConnected) {
       const focusTarget =
         this.querySelector<HTMLElement>(`[data-save="${CSS.escape(focusedId)}"]`) ??
         this.querySelector<HTMLElement>('[data-room-sessions] [data-save]') ??
@@ -816,7 +1041,45 @@ class VenueMapElement extends HTMLElement {
     button.setAttribute('aria-pressed', String(saved));
     button.setAttribute('aria-label', `${saved ? this.copy.remove : this.copy.save} : ${session.title}`);
     article.append(button);
+    const feedback = this.text('a', `${this.copy.feedbackLabel} ↗`, 'venue-feedback-link');
+    feedback.dataset.sessionFeedback = '';
+    this.updateFeedbackLink(feedback, session);
+    article.append(feedback);
+    const details = this.text('button', this.copy.sessionDetails, 'venue-details-trigger');
+    details.type = 'button';
+    details.dataset.sessionOpen = session.id;
+    details.setAttribute('aria-label', `${this.copy.sessionDetails}: ${session.title}`);
+    details.setAttribute('aria-controls', 'venue-session-view');
+    const arrow = this.text('span', '→');
+    arrow.setAttribute('aria-hidden', 'true');
+    details.append(arrow);
+    article.append(details);
     return article;
+  }
+
+  private updateFeedbackLink(link: HTMLAnchorElement, session: ProgramSession) {
+    const url = this.config.feedbackProjectId
+      ? ProgramFeedback.sessionUrl(session, this.config.feedbackProjectId, this.config.timeZone)
+      : undefined;
+    const now = AppClock.timestamp();
+    const enabled = !!url && Date.parse(session.startsAt) <= now;
+    link.hidden = !url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.setAttribute('role', 'link');
+    link.setAttribute('aria-label', `${this.copy.feedbackLabel}: ${session.title}`);
+    link.classList.toggle('is-ready', enabled && Date.parse(session.endsAt) <= now);
+    if (enabled) {
+      link.href = url;
+      link.removeAttribute('aria-disabled');
+      link.removeAttribute('tabindex');
+      link.removeAttribute('title');
+    } else {
+      link.removeAttribute('href');
+      link.setAttribute('aria-disabled', 'true');
+      link.setAttribute('tabindex', '-1');
+      link.title = this.copy.feedbackPendingLabel;
+    }
   }
 
   private renderAgendaStrip(now: Date) {

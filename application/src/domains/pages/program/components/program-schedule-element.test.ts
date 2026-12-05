@@ -8,6 +8,16 @@ vi.mock('astrowind:config', () => createAstrowindConfigMock());
 class TestElement extends EventTarget {
   dataset = {};
   isConnected = true;
+  attributes = new Map<string, string>();
+  setAttribute(name: string, value: string) {
+    this.attributes.set(name, value);
+  }
+  removeAttribute(name: string) {
+    this.attributes.delete(name);
+  }
+  getAttribute(name: string) {
+    return this.attributes.get(name) ?? null;
+  }
   querySelectorAll() {
     return [];
   }
@@ -74,6 +84,7 @@ describe('saved-session reminders', () => {
       dataset: { sessionId: 'talk', startsAt: '2026-12-10T09:00:00Z', endsAt: '2026-12-10T09:30:00Z' },
       classList: { toggle: (name: string, active: boolean) => (active ? classes.add(name) : classes.delete(name)) },
       querySelector: (selector: string) => (selector === '[data-session-starting-soon]' ? badge : null),
+      querySelectorAll: () => [],
     } as unknown as HTMLElement;
     element.cards = [card];
     element.selectedIds.add('talk');
@@ -112,6 +123,106 @@ describe('saved-session reminders', () => {
 });
 
 describe('programme agenda lifecycle', () => {
+  it('enables feedback at the start, keeps reminders outside live filtering, and persists dismissals separately', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-10T08:59:59Z'));
+    Object.assign(window, { setTimeout, clearTimeout });
+    window.location.href = 'https://example.test/program?live=true';
+    window.localStorage.setItem('cnp-program-selection', 'talk');
+    const element = new ScheduleElement();
+    Object.assign(element.dataset, {
+      sessionIds: 'talk',
+      feedbackEventId: 'event',
+      feedbackPrompt: 'Did you attend "{title}"?',
+    });
+    const feedbackLinks = [new TestElement(), new TestElement()];
+    const card = {
+      dataset: {
+        sessionId: 'talk',
+        sessionTitle: 'A talk',
+        startsAt: '2026-12-10T09:00:00Z',
+        endsAt: '2026-12-10T09:30:00Z',
+        feedbackUrl: 'https://openfeedback.io/event/2026-12-10/talk',
+        feedbackPendingLabel: 'Available when the session starts',
+      },
+      hidden: false,
+      classList: { toggle: vi.fn() },
+      querySelector: () => null,
+      querySelectorAll: (selector: string) => (selector === '[data-session-feedback]' ? feedbackLinks : []),
+    };
+    const reminder = { hidden: true, dataset: {} };
+    const title = { textContent: '' };
+    const link = { href: '', focus: vi.fn() };
+    const dismiss = new EventTarget();
+    const nodes = new Map<string, unknown>([
+      ['[data-feedback-reminder]', reminder],
+      ['[data-feedback-title]', title],
+      ['[data-feedback-link]', link],
+      ['[data-feedback-dismiss]', dismiss],
+    ]);
+    vi.spyOn(element, 'querySelector').mockImplementation(
+      (selector) => (nodes.get(selector) ?? null) as HTMLElement | null
+    );
+    vi.spyOn(element, 'querySelectorAll').mockImplementation(
+      (selector) => (selector === '[data-program-session]' ? [card] : []) as unknown as NodeListOf<HTMLElement>
+    );
+    element.connectedCallback();
+    await Promise.resolve();
+    expect(reminder.hidden).toBe(true);
+    for (const link of feedbackLinks) {
+      expect(link.getAttribute('href')).toBeNull();
+      expect(link.getAttribute('aria-disabled')).toBe('true');
+      expect(link.getAttribute('tabindex')).toBe('-1');
+      expect(link.getAttribute('title')).toBe(card.dataset.feedbackPendingLabel);
+    }
+
+    vi.advanceTimersByTime(1_100);
+    expect(reminder.hidden).toBe(true);
+    expect(card.dataset).toMatchObject({ feedbackReady: 'false' });
+    for (const link of feedbackLinks) {
+      expect(link.getAttribute('href')).toBe(card.dataset.feedbackUrl);
+      expect(link.getAttribute('aria-disabled')).toBeNull();
+      expect(link.getAttribute('tabindex')).toBeNull();
+      expect(link.getAttribute('title')).toBeNull();
+    }
+
+    vi.advanceTimersByTime(30 * 60_000);
+    expect(card.hidden).toBe(true);
+    expect(card.dataset).toMatchObject({ feedbackReady: 'true' });
+    expect(feedbackLinks.map((link) => link.getAttribute('href'))).toEqual([
+      card.dataset.feedbackUrl,
+      card.dataset.feedbackUrl,
+    ]);
+    expect(reminder.hidden).toBe(false);
+    expect(title.textContent).toBe('Did you attend "A talk"?');
+    expect(link.href).toBe(card.dataset.feedbackUrl);
+
+    vi.advanceTimersByTime(30 * 60_000);
+    expect(reminder.hidden).toBe(true);
+    expect(vi.getTimerCount()).toBe(0);
+
+    vi.setSystemTime(new Date('2026-12-10T09:31:00Z'));
+    window.dispatchEvent(new Event(AppClock.changeEvent));
+    expect(reminder.hidden).toBe(false);
+    dismiss.dispatchEvent(new Event('click'));
+    expect(reminder.hidden).toBe(true);
+    expect(element.selectionStore?.getIds()).toEqual(['talk']);
+    expect(element.feedbackDismissals?.getIds()).toEqual(['talk']);
+
+    element.disconnectedCallback();
+    expect(vi.getTimerCount()).toBe(0);
+    element.connectedCallback();
+    await Promise.resolve();
+    expect(reminder.hidden).toBe(true);
+    element.disconnectedCallback();
+    element.dataset.feedbackEventId = 'another-event';
+    element.connectedCallback();
+    await Promise.resolve();
+    expect(reminder.hidden).toBe(false);
+    element.disconnectedCallback();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it('refreshes on clock changes and visibility resume, and removes both listeners on disconnect', async () => {
     const element = new ScheduleElement();
     vi.spyOn(element, 'loadSelection').mockResolvedValue(undefined);

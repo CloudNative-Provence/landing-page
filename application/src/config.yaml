@@ -32,6 +32,9 @@ i18n:
 event:
   startsAt: "2026-12-10T08:00:00+01:00"
   timeZone: "Europe/Paris"
+  feedback:
+    projectId: "qjw4OFvpEEsYDS5ARxjt"
+    url: "https://kutt.to/kcdfr26-feedbacks"
   city: "Aix-en-Provence"
   place:
     en:

@@ -16,6 +16,8 @@ import {
 } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+vi.mock('../../program/content/schedule', () => ({ default: { rooms: [], sessions: [] } }));
+
 interface RenderedFrame {
   scene: Scene;
   camera: OrthographicCamera;

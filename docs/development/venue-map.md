@@ -44,10 +44,36 @@ Preserve these state boundaries:
 - Keep the map at full stage width. The toolbar and overlaid room picker must not resize it. Details and agenda use a non-modal popover; [`VenuePopoverLayout`](../../application/src/domains/pages/venue-map/rendering/venue-popover-layout.ts) follows its anchor within the viewport as the camera, scroll position or content size changes.
 - Conference rooms show current/next cards. Hallway uses one shared card connected to all visible destinations, including in SVG fallback. [`VenueCardLayout`](../../application/src/domains/pages/venue-map/rendering/venue-card-layout.ts) keeps cards clear of rooms and controls. Connectors end at floor centres; hidden cards and offscreen destinations leave no connectors.
 - Preserve full session titles in room details and card tooltips. Keep the main-entrance label prominent and its room-picker entry available.
+- Session cards open a dedicated view within the same fixed-size panel, with
+  persistent Back, Close, Save and programme-link controls. Only the body scrolls.
+  [`VenueSessionDetails.astro`](../../application/src/domains/pages/venue-map/components/VenueSessionDetails.astro)
+  prerenders inert templates from `VenueProgram`'s merged sessions using the
+  programme's sanitized Markdown renderer and language badges. Clock and agenda
+  refreshes update status, save and feedback controls without replacing the reading view.
+  Back restores the list scroll position and opener focus; Escape goes back before
+  dismissing the panel. Inactive views are inert and hidden from assistive tools.
+  Cancel in-flight transitions before navigation or disconnect, and skip motion
+  under reduced motion.
+- Room and agenda cards and the session footer use the shared
+  [`ProgramFeedback`](program.md#feedback-prompts) URL and eligibility rules.
+  Feedback stays disabled until the scheduled start, updates through `AppClock`
+  and the existing boundary timer, and is omitted for entries without speakers.
+  A clock rewind disables the link again without closing the session view.
 - Match the root `.dark` class through CSS variables and [`venue-theme.ts`](../../application/src/domains/pages/venue-map/rendering/venue-theme.ts). Update scene materials in place without resetting the camera or selection.
 - [`VenueFullscreen`](../../application/src/domains/pages/venue-map/services/venue-fullscreen.ts) synchronizes `?fullscreen=true`, browser fullscreen and the full-window fallback. Entering closes overlays; Escape dismisses an open overlay before leaving presentation. Exiting preserves other query parameters. Resize the scene and retain saved highlights through mode changes.
 - Start without room details unless `?room=` requests a public room. Expose expanded state and popover relationships; focus the details title when opening and restore the opener on explicit dismissal.
 - Preserve interactive SVG details when WebGL is unavailable. Without JavaScript, the geometry, room labels and programme link remain visible; details and agenda require JavaScript. When programme publishing is disabled, show venue information without sessions or demo content.
+- The 2D/3D switch starts in 2D at widths up to 760px and in 3D above that.
+  An explicit choice survives breakpoint changes within the page. Mobile loads
+  the scene only when 3D is chosen; desktop loads it when the map approaches the
+  viewport. Returning to 2D disposes WebGL resources and invalidates pending scene
+  loads, preserving room and agenda state. Failed rendering selects 2D and disables
+  the 3D option.
+- Both views use readable HTML room labels and the same overlap avoidance. In 2D,
+  project labels through the SVG transform and hide the static text only after
+  JavaScript starts. In 3D, conference cards replace their floor labels. Mobile
+  floor labels let gestures reach `OrbitControls`; show drag/pinch guidance and
+  enable rotation immediately. Keep controls above the labels.
 - Dispose scene resources, observers, listeners, timers and selection subscriptions on disconnect. Rendering must settle when idle.
 
 ## Validation

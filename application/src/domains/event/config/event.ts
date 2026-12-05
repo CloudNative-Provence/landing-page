@@ -35,6 +35,8 @@ export {
   type VenueInfo,
 };
 
+export const eventFeedback = EVENT.feedback;
+
 export const eventMeta = {
   startsAt: EVENT.startsAt,
   timeZone: EVENT.timeZone,

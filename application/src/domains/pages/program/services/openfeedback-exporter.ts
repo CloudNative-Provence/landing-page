@@ -1,4 +1,5 @@
 import type { ProgramRoom, ProgramSession } from '../model/schedule';
+import { ProgramFeedback } from './feedback';
 import { mergeSharedProgramSessions } from './shared-sessions';
 
 interface OpenFeedbackSession {
@@ -59,7 +60,7 @@ export class OpenFeedbackExporter {
           trackTitle,
           speakers: session.speakers?.map(({ id }) => id) ?? [],
           tags: session.tags ?? [],
-          hideInFeedback: !session.speakers?.length,
+          hideInFeedback: !ProgramFeedback.isEligible(session),
         },
       ];
     });

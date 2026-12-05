@@ -1,6 +1,8 @@
 ---
 import { type CfpAvailabilityPhase, resolveCfpPhase } from '~/domains/event/cfp/availability';
+import { eventFeedback } from '~/domains/event/config/event';
 import SponsorShowcase from '~/domains/event/sponsors/components/SponsorShowcase.astro';
+import HomeFeedback from '~/domains/pages/home/components/HomeFeedback.astro';
 import Image from '~/shared/components/common/Image.astro';
 import Button from '~/shared/components/ui/Button.astro';
 import CallToAction from '~/shared/components/widgets/CallToAction.astro';
@@ -42,6 +44,13 @@ export interface Props {
   note: {
     title?: string;
     description?: string;
+  };
+  feedback: {
+    welcome: string;
+    title: string;
+    description: string;
+    action: string;
+    thanks: string;
   };
   about?: {
     id?: string;
@@ -112,7 +121,7 @@ export interface Props {
   };
 }
 
-const { hero, note, about, cfp, venue, callToAction, countdownLabels } = Astro.props;
+const { hero, note, feedback, about, cfp, venue, callToAction, countdownLabels } = Astro.props;
 
 const cfpPhase: CfpAvailabilityPhase | undefined = cfp?.availability ? resolveCfpPhase(cfp.availability) : undefined;
 const cfpCtaDisabled = cfpPhase ? cfpPhase !== 'open' : (cfp?.ctaDisabled ?? false);
@@ -123,7 +132,7 @@ const cfpLinkAttributes = cfp?.availability
       'data-cfp-opens-at': cfp.availability.opensAt,
       'data-cfp-closes-at': cfp.availability.closesAt ?? '',
       hidden: cfpCtaDisabled,
-      'aria-hidden': String(cfpCtaDisabled),
+      'aria-hidden': cfpCtaDisabled,
     }
   : {};
 
@@ -155,25 +164,78 @@ const heroBadge = hero?.badge;
 const cfpImage = cfp?.image && typeof cfp.image !== 'string' ? (cfp.image as ImageType) : undefined;
 ---
 
-<Hero actions={heroActionsWithPermalinks} image={hero.image} tagline={heroBadge}>
-  <Fragment slot="title" set:html={heroTitleHtml} />
-  <Fragment slot="subtitle" set:text={hero.subtitle} />
-  {hero.eventDate && countdownLabels && <CountDown slot="title" eventDate={hero.eventDate} labels={countdownLabels} />}
-  <Fragment slot="content">
-    {hero.groupBooking && (
-      <p class="mt-6 mx-auto max-w-2xl text-base text-muted dark:text-slate-300">
-        <strong class="block mb-1 font-semibold text-default dark:text-slate-100">{hero.groupBooking.title}</strong>
-        {hero.groupBooking.description}{' '}
-        <a
-          href={`mailto:${hero.groupBooking.email}`}
-          class="break-words font-medium text-primary underline underline-offset-4 hover:no-underline"
-        >
-          {hero.groupBooking.email}
-        </a>
-      </p>
+<HomeFeedback>
+  <Hero image={hero.image} tagline={heroBadge}>
+    <Fragment slot="title" set:html={heroTitleHtml} />
+    <Fragment slot="subtitle">
+      <span data-home-before-start>{hero.subtitle}</span>
+      {eventFeedback && <span data-home-during-event>{feedback.welcome}</span>}
+      {eventFeedback && <span data-home-after-event>{feedback.thanks}</span>}
+    </Fragment>
+    <Fragment slot="actions">
+      <div data-home-before-end class="flex w-full flex-col gap-4 sm:flex-row sm:justify-center">
+        {heroActionsWithPermalinks.map((action) => <Button {...action} class="w-full sm:w-auto" />)}
+      </div>
+      {eventFeedback && (
+        <Button
+          data-home-after-event
+          href={eventFeedback.url}
+          text={feedback.action}
+          variant="primary"
+          icon="tabler:message-circle"
+          target="_blank"
+          class="w-full"
+        />
+      )}
+    </Fragment>
+    {hero.eventDate && countdownLabels && (
+      <CountDown slot="title" eventDate={hero.eventDate} labels={countdownLabels} />
     )}
-  </Fragment>
-</Hero>
+    <Fragment slot="content">
+      {hero.groupBooking && (
+        <p data-home-before-start class="mt-6 mx-auto max-w-2xl text-base text-muted dark:text-slate-300">
+          <strong class="block mb-1 font-semibold text-default dark:text-slate-100">{hero.groupBooking.title}</strong>
+          {hero.groupBooking.description}{' '}
+          <a
+            href={`mailto:${hero.groupBooking.email}`}
+            class="break-words font-medium text-primary underline underline-offset-4 hover:no-underline"
+          >
+            {hero.groupBooking.email}
+          </a>
+        </p>
+      )}
+      {eventFeedback && (
+        <aside
+          data-home-during-event
+          class="mx-auto mt-8 max-w-2xl rounded-2xl border border-sky-200 bg-sky-50 p-5 text-left sm:p-6 dark:border-sky-800 dark:bg-sky-950/60"
+          aria-labelledby="home-feedback-title"
+        >
+          <h2 id="home-feedback-title" class="text-xl font-semibold text-sky-950 dark:text-sky-100">
+            {feedback.title}
+          </h2>
+          <p class="mt-2 text-sm leading-6 text-sky-900 dark:text-sky-200">{feedback.description}</p>
+          <Button
+            href={eventFeedback.url}
+            text={feedback.action}
+            variant="primary"
+            icon="tabler:message-circle"
+            target="_blank"
+            class="mt-4 w-full sm:w-auto"
+          />
+        </aside>
+      )}
+      {eventFeedback && (
+        <noscript>
+          <p class="mt-6">
+            <a href={eventFeedback.url} class="font-semibold text-primary underline underline-offset-4">
+              {feedback.action}
+            </a>
+          </p>
+        </noscript>
+      )}
+    </Fragment>
+  </Hero>
+</HomeFeedback>
 
 <Note title={note.title} description={note.description} />
 

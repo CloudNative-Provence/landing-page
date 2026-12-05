@@ -1,5 +1,22 @@
 import { describe, expect, it, vi } from 'vitest';
 
+vi.mock('~/domains/pages/program/content/schedule', () => ({
+  default: {
+    rooms: [{ id: 'test-room', label: 'Test room', accent: 'blue' }],
+    sessions: [
+      {
+        id: 'test-session',
+        title: 'Test session',
+        description: '',
+        startsAt: '2026-12-10T10:00:00+01:00',
+        endsAt: '2026-12-10T11:00:00+01:00',
+        locations: [{ roomId: 'test-room' }],
+        speakers: [{ id: 'test-speaker', name: 'Test speaker' }],
+      },
+    ],
+  },
+}));
+
 vi.mock('astrowind:config', () => ({
   EVENT: {
     startsAt: '2026-12-10T09:00:00+01:00',
@@ -56,9 +73,7 @@ describe('LocalizedPageRegistry', () => {
 
     expect(pageDefinition.layout).toBe('page');
     expect(pageDefinition.metadata.title).toBe('Speakers');
-    expect(pageDefinition.props.speakers).toEqual(
-      expect.arrayContaining([expect.objectContaining({ id: expect.any(String), name: expect.any(String) })])
-    );
+    expect(pageDefinition.props.speakers).toMatchObject([{ id: 'test-speaker', name: 'Test speaker' }]);
   });
 
   it.each([

@@ -66,6 +66,16 @@ export default {
     title: 'Notre philosophie : ',
     description: 'Communauté, partage et technologies open source',
   },
+  feedback: {
+    welcome:
+      'Bienvenue à KCD Provence ! Consultez le programme, échangez avec la communauté et donnez votre avis sur les conférences auxquelles vous assistez.',
+    title: 'Vous avez assisté à une conférence ?',
+    description:
+      'Vos retours aident les intervenants à préparer leur prochaine conférence. Dites-leur ce qui vous a été utile et ce qui pourrait être amélioré.',
+    action: 'Donner mon avis sur une session',
+    thanks:
+      "Merci d'avoir participé à KCD Provence. Aidez les intervenants en partageant votre avis sur les conférences auxquelles vous avez assisté.",
+  },
   countdownLabels: {
     days: 'jours',
     hours: 'heures',
