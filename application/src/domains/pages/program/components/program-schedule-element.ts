@@ -566,6 +566,20 @@ export class ProgramScheduleElement extends HTMLElement {
     const now = AppClock.now();
     this.cards.forEach((card) => {
       card.dataset.feedbackReady = String(Date.parse(card.dataset.endsAt || '') <= now.getTime());
+      const feedbackEnabled = Date.parse(card.dataset.startsAt || '') <= now.getTime();
+      card.querySelectorAll<HTMLAnchorElement>('[data-session-feedback]').forEach((link) => {
+        if (feedbackEnabled && card.dataset.feedbackUrl) {
+          link.setAttribute('href', card.dataset.feedbackUrl);
+          link.removeAttribute('aria-disabled');
+          link.removeAttribute('tabindex');
+          link.removeAttribute('title');
+        } else {
+          link.removeAttribute('href');
+          link.setAttribute('aria-disabled', 'true');
+          link.setAttribute('tabindex', '-1');
+          link.setAttribute('title', card.dataset.feedbackPendingLabel || '');
+        }
+      });
       const id = card.dataset.sessionId || '';
       const toggle = card.querySelector<HTMLButtonElement>('[data-program-toggle]');
       const isSelected = this.selectedIds.has(id);

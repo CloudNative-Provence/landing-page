@@ -21,6 +21,7 @@ interface Props {
 
 const { session, roomLabel, tone, labels, searchText } = Astro.props;
 const feedbackUrl = eventFeedback && ProgramFeedback.sessionUrl(session, eventFeedback.projectId, eventMeta.timeZone);
+const feedbackEnabled = Date.parse(session.startsAt) <= Date.now();
 const sourceIds = Astro.props.sourceIds ?? [session.id];
 const roomIds = session.locations.map((location) => location.roomId);
 const isGlobal = roomIds.length > 1;
@@ -50,6 +51,7 @@ const hasDetails = Boolean(roomLabel || session.description || tags.length || se
   data-starts-at={session.startsAt}
   data-ends-at={session.endsAt}
   data-feedback-url={feedbackUrl}
+  data-feedback-pending-label={labels.feedbackPendingLabel}
   data-feedback-ready={Date.parse(session.endsAt) <= Date.now() ? 'true' : 'false'}
   class:list={[
     'scroll-mt-28 target:outline-2 target:outline-offset-4 target:outline-sky-500 md:scroll-mt-44',
@@ -120,7 +122,11 @@ const hasDetails = Boolean(roomLabel || session.description || tags.length || se
 
     {feedbackUrl && (
       <a
-        href={feedbackUrl}
+        href={feedbackEnabled ? feedbackUrl : undefined}
+        role="link"
+        aria-disabled={feedbackEnabled ? undefined : 'true'}
+        tabindex={feedbackEnabled ? undefined : -1}
+        title={feedbackEnabled ? undefined : labels.feedbackPendingLabel}
         target="_blank"
         rel="noopener noreferrer"
         data-session-feedback
@@ -195,9 +201,14 @@ const hasDetails = Boolean(roomLabel || session.description || tags.length || se
 
       {feedbackUrl && (
         <a
-          href={feedbackUrl}
+          href={feedbackEnabled ? feedbackUrl : undefined}
+          role="link"
+          aria-disabled={feedbackEnabled ? undefined : 'true'}
+          tabindex={feedbackEnabled ? undefined : -1}
+          title={feedbackEnabled ? undefined : labels.feedbackPendingLabel}
           target="_blank"
           rel="noopener noreferrer"
+          data-session-feedback
           class="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl bg-sky-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-sky-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500"
         >
           <Icon name="tabler:message-circle" class="h-4 w-4" />
@@ -230,6 +241,15 @@ const hasDetails = Boolean(roomLabel || session.description || tags.length || se
 </article>
 
 <style>
+[data-session-feedback][aria-disabled="true"] {
+  cursor: not-allowed;
+  background: transparent;
+  border: 1px solid currentColor;
+  color: #64748b;
+}
+:global(.dark) [data-session-feedback][aria-disabled="true"] {
+  color: #94a3b8;
+}
 article[data-feedback-ready="true"] [data-session-feedback] {
   background: #0284c7;
   border-color: #0284c7;

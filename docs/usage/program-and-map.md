@@ -31,8 +31,10 @@ room labels, and programme link remain available.
 ## Give feedback
 
 Use "Give feedback" on a talk's card or in its details to open that session in
-OpenFeedback in a new tab. The action becomes more prominent after its scheduled
-end. Breaks and other entries without speakers have no feedback action.
+OpenFeedback in a new tab. The action is disabled until the scheduled start,
+enables automatically when the session starts, and becomes more prominent after
+its scheduled end. Breaks and other entries without speakers have no feedback
+action.
 
 For 30 minutes after a saved talk ends, a dismissible reminder appears above the
 programme filters. It asks whether you attended, since saving a talk does not
@@ -47,8 +49,9 @@ not dismiss the reminder or mark feedback as submitted.
 
 The homepage shows a feedback invitation during the event. After the last
 scheduled slot, feedback becomes its main action. These changes follow the
-published schedule and your device's clock; they do not detect delays. Session
-links and a homepage feedback link also work without JavaScript.
+published schedule and your device's clock; they do not detect delays. Without
+JavaScript, session buttons keep their state from the last site build. The
+homepage's general feedback link remains available.
 
 ## Live view and fullscreen
 

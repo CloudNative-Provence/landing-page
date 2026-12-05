@@ -60,6 +60,7 @@ const programContent = {
     upcomingLabel: 'Upcoming',
     startingSoonLabel: 'Starts soon',
     feedbackLabel: 'Give feedback',
+    feedbackPendingLabel: 'Available when the session starts',
     feedbackPrompt: 'Did you attend "{title}"?',
     feedbackDescription: 'Tell the speakers what helped you and what could improve.',
     feedbackDismissLabel: 'Dismiss',

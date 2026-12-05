@@ -60,6 +60,7 @@ const programContent = {
     upcomingLabel: 'À venir',
     startingSoonLabel: 'Commence bientôt',
     feedbackLabel: 'Donner mon avis',
+    feedbackPendingLabel: 'Disponible dès le début de la session',
     feedbackPrompt: 'Vous avez assisté à "{title}" ?',
     feedbackDescription: 'Dites aux intervenants ce qui vous a été utile et ce qui pourrait être amélioré.',
     feedbackDismissLabel: 'Masquer ce rappel',

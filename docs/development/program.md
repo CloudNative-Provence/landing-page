@@ -76,9 +76,13 @@ timezone. The URL is the general feedback link used on the homepage. Removing
 `event.feedback` disables the prompts without removing the JSON export.
 
 [`ProgramFeedback`](../../application/src/domains/pages/program/services/feedback.ts)
-shares the export's speaker-based eligibility rule. The programme highlights
-feedback links after the scheduled end and offers the most recently ended saved
-talk for 30 minutes. Its existing clock refresh also handles reminder expiration.
+shares the export's speaker-based eligibility rule. Card and details links have
+no `href` and are marked disabled until the scheduled start. The existing clock
+refresh enables both links at the start, highlights them after the scheduled end,
+and handles reminder expiration. Initial HTML uses build time; without JavaScript,
+disabled links stay disabled until a later site build is loaded.
+
+The programme offers the most recently ended saved talk for 30 minutes.
 Reminders sit outside the filtered timetable and are hidden in fullscreen mode.
 
 Dismissals reuse the ID store under `cnp-program-feedback-dismissed:<projectId>`

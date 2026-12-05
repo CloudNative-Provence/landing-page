@@ -58,6 +58,7 @@ export interface ProgramScheduleLabels {
   upcomingLabel: string;
   startingSoonLabel: string;
   feedbackLabel: string;
+  feedbackPendingLabel: string;
   feedbackPrompt: string;
   feedbackDescription: string;
   feedbackDismissLabel: string;
