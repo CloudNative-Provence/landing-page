@@ -259,7 +259,6 @@ const sessions = [
     ],
     speakers: [
       { id: 'cmtreyxir001v1hmotc9cc2u3', name: 'Bertrand Paquet', bio: 'Après avoir longtemps été consultant chez Octo, s\'occupant plus particulièrement d\'architecture, d\'infra, de performances et de déploiement, après avoir passé deux ans chez Google en tant que SRE sur Google Search, Bertrand est maintenant Principal SRE chez Doctolib, le leader français de la prise de rendez-vous en ligne pour les médecins.', picture: 'https://lh3.googleusercontent.com/a/ACg8ocLDDTc1IVUn9gj3x8TuOezkTh7_FPG_nJ6jouslx6exVs12jFUG=s96-c', socialLinks: ['https://www.linkedin.com/in/bertrand-paquet-1824a03/'] },
-      { id: 'cmtreyxj1001x1hmo3ricjy1k', name: 'F S', picture: 'https://lh3.googleusercontent.com/a/ACg8ocLnSrsA-x2A0yNXuJvITxJodKUUBGJOCMpI9dL9GL8HlPEDtw=s96-c' },
       { id: 'cmtreyxix001w1hmor5e8htm1', name: 'Florent Sarat', bio: 'Florent Sarat est Senior Product Manager chez Doctolib, où il occupe une position rare : appliquer la discipline produit aux équipes SRE. Avec 15 ans d\'expérience entre manufacturing, low-code et SaaS B2B, son fil rouge est constant : industrialiser et abstraire pour ceux qui font le travail.', company: 'Doctolib', picture: 'https://avatars.githubusercontent.com/u/55082017?v=4', socialLinks: ['https://www.linkedin.com/in/florent-sarat/'] },
     ],
     format: 'Conference (30 minutes)',
