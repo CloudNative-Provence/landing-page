@@ -39,6 +39,25 @@ describe('parking topic content', () => {
     expect(guideFr?.notes.length).toBeGreaterThan(0);
   });
 
+  it('provides the verified park-and-ride address, fare and Thursday hours in both locales', () => {
+    const guideFr = parkingFr.parkingGuide;
+    const guideEn = parkingEn.parkingGuide;
+    const parkAndRideFr = guideFr.categories.find((category) => category.id === 'park-and-ride');
+    const parkAndRideEn = guideEn.categories.find((category) => category.id === 'park-and-ride');
+
+    for (const category of [parkAndRideFr, parkAndRideEn]) {
+      const krypton = category?.options.find((option) => option.name === 'P+R Krypton');
+
+      expect(krypton?.address).toBe("Avenue de l'Arc de Meyran, 13090 Aix-en-Provence");
+      expect(new URL(krypton?.mapHref ?? '').searchParams.get('destination')).toContain('Krypton');
+    }
+
+    expect(parkAndRideFr?.description).toContain('3,50 €');
+    expect(parkAndRideEn?.description).toContain('€3.50');
+    expect(guideFr.notes.join(' ')).toContain('6 h 30 à 21 h');
+    expect(guideEn.notes.join(' ')).toContain('6:30am to 9pm');
+  });
+
   it('links to the official park-and-ride and parking resources in both locales', () => {
     const resourceHrefsEn = parkingEn.parkingGuide?.resources.map((resource) => resource.href) ?? [];
     const resourceHrefsFr = parkingFr.parkingGuide?.resources.map((resource) => resource.href) ?? [];

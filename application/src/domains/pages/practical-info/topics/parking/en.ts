@@ -23,16 +23,17 @@ export default {
   },
   tagline: 'Practical information',
   title: 'Parking',
-  summary: 'Park under the venue, in a central car park, or leave the car at a park-and-ride and ride a free bus in.',
+  summary:
+    'Park under the venue, in a central car park, or leave the car at a park-and-ride and take the bus into the centre.',
   content:
-    'Coming by car? Parking Carnot sits directly under the congress centre, several covered car parks are a short walk away, and park-and-ride sites at the city entrances offer a free bus into the centre.',
+    'Coming by car? Parking Carnot sits directly under the congress centre, several covered car parks are a short walk away, and park-and-ride sites at the city entrances are connected to the centre by bus.',
   icon: 'tabler:parking',
   callToActionLabel: 'See parking options',
   backToOverviewLabel: 'Back to practical information',
   parkingGuide: {
     heroTitle: 'Where to park for the event',
     heroIntro:
-      'Come by car with less stress: park right under the venue, in a central car park, or leave the car at a park-and-ride and hop on a free bus.',
+      'Come by car with less stress: park right under the venue, in a central car park, or leave the car at a park-and-ride and take the bus into the centre.',
     categoriesTitle: 'Choose your parking approach',
     categoriesIntro: 'Three options depending on how close you want to be and how you plan your day.',
     categories: [
@@ -90,16 +91,15 @@ export default {
       {
         id: 'park-and-ride',
         title: 'Park-and-ride (P+R)',
-        badge: 'Free bus to the centre',
-        description:
-          'Secured, guarded car parks at the city entrances, linked to the centre by frequent buses - free for the driver and passengers when you ask at the desk. Open 4:30am to 8pm, exit any time.',
+        badge: 'Return bus fare included',
+        description: 'The €3.50 daily rate includes parking and a return bus trip for everyone in the vehicle.',
         icon: 'tabler:bus',
         options: [
           {
             name: 'P+R Krypton',
-            blurb: 'West side, by the Jas de Bouffan, with a frequent bus line into the centre.',
-            address: 'Jas de Bouffan, 13090 Aix-en-Provence',
-            featureTags: ['Secured', 'Free bus to centre'],
+            blurb: 'South of Aix-en-Provence, with a bus service into the centre.',
+            address: "Avenue de l'Arc de Meyran, 13090 Aix-en-Provence",
+            featureTags: ['Secured', 'Return bus fare included'],
             mapLabel: 'Map',
             mapHref: mapsSearch('Parking relais Krypton, Aix-en-Provence'),
           },
@@ -107,7 +107,7 @@ export default {
             name: 'P+R Malacrida',
             blurb: 'East side, near the ring road, with a direct bus to the centre.',
             address: 'Avenue Henri Malacrida, 13100 Aix-en-Provence',
-            featureTags: ['Secured', 'Free bus to centre'],
+            featureTags: ['Secured', 'Return bus fare included'],
             mapLabel: 'Map',
             mapHref: mapsSearch('Parking relais Malacrida, Aix-en-Provence'),
           },
@@ -115,7 +115,7 @@ export default {
             name: 'P+R Route des Alpes',
             blurb: 'North entrance of the city, with a bus line to the centre.',
             address: 'Route des Alpes, 13100 Aix-en-Provence',
-            featureTags: ['Secured', 'Free bus to centre'],
+            featureTags: ['Secured', 'Return bus fare included'],
             mapLabel: 'Map',
             mapHref: mapsSearch('Parking relais Route des Alpes, Aix-en-Provence'),
           },
@@ -126,7 +126,7 @@ export default {
     tips: [
       'On the day, Parking Carnot under the congress centre is the easiest option.',
       'The first 30 minutes are free in the city-centre (SEMEPA) car parks.',
-      'Driving in for the day? Leave the car at a park-and-ride and ask at the desk for the free bus ticket for you and your passengers.',
+      "The parking ticket doubles as the driver's bus ticket. Passengers get their tickets from the machines.",
       'Central car parks get busy on market days (Tuesday, Thursday, Saturday) - arrive early.',
       'Most covered car parks have a 1.90 m height limit.',
     ],
@@ -141,7 +141,7 @@ export default {
     notes: [
       'Parking Carnot: 675 spaces, max height 1.90 m, EV charging, staffed 24/7.',
       'Parking Rotonde: 1,800 spaces, and level -1 takes vehicles up to 3 m high.',
-      'Park-and-ride sites open at 4:30am and close at 8pm; you can exit at any time.',
+      'On Thursday, enter any of the three listed park-and-ride sites from 6:30am to 9pm. Exit any time until 8am the next day.',
     ],
   },
 } satisfies PracticalInfoTopicData;
