@@ -24,16 +24,16 @@ export default {
   tagline: 'Infos pratiques',
   title: 'Parkings',
   summary:
-    'Stationnez sous le lieu, dans un parking central ou laissez la voiture dans un parking-relais et prenez un bus gratuit.',
+    'Stationnez sous le lieu, dans un parking central ou laissez la voiture dans un parking-relais et rejoignez le centre en bus.',
   content:
-    'Vous venez en voiture ? Le parking Carnot se trouve juste sous le centre des congrès, plusieurs parkings couverts sont à quelques minutes à pied, et les parkings-relais aux entrées de la ville offrent un bus gratuit vers le centre.',
+    'Vous venez en voiture ? Le parking Carnot se trouve juste sous le centre des congrès, plusieurs parkings couverts sont à quelques minutes à pied, et les parkings-relais aux entrées de la ville sont reliés au centre par le bus.',
   icon: 'tabler:parking',
   callToActionLabel: 'Voir les parkings',
   backToOverviewLabel: 'Retour aux infos pratiques',
   parkingGuide: {
     heroTitle: "Où se garer pour l'événement",
     heroIntro:
-      'Venez en voiture sans stress : garez-vous juste sous le lieu, dans un parking central ou laissez la voiture dans un parking-relais et montez dans un bus gratuit.',
+      'Venez en voiture sans stress : garez-vous juste sous le lieu, dans un parking central ou laissez la voiture dans un parking-relais et rejoignez le centre en bus.',
     categoriesTitle: 'Choisissez votre approche',
     categoriesIntro: "Trois options selon la proximité souhaitée et l'organisation de votre journée.",
     categories: [
@@ -92,16 +92,16 @@ export default {
       {
         id: 'park-and-ride',
         title: 'Parkings-relais (P+R)',
-        badge: 'Bus gratuit vers le centre',
+        badge: 'Aller-retour en bus inclus',
         description:
-          "Parkings sécurisés et gardiennés aux entrées de la ville, reliés au centre par des bus fréquents, gratuits pour le conducteur et ses passagers sur demande à l'accueil. Ouverts de 4 h 30 à 20 h, sortie à toute heure.",
+          "Le forfait de 3,50 € par jour comprend le stationnement et l'aller-retour en bus pour tous les occupants du véhicule.",
         icon: 'tabler:bus',
         options: [
           {
             name: 'P+R Krypton',
-            blurb: 'Côté ouest, au Jas de Bouffan, avec une ligne de bus fréquente vers le centre.',
-            address: 'Jas de Bouffan, 13090 Aix-en-Provence',
-            featureTags: ['Sécurisé', 'Bus gratuit vers le centre'],
+            blurb: "Au sud d'Aix-en-Provence, avec une ligne de bus vers le centre.",
+            address: "Avenue de l'Arc de Meyran, 13090 Aix-en-Provence",
+            featureTags: ['Sécurisé', 'Aller-retour en bus inclus'],
             mapLabel: 'Carte',
             mapHref: mapsSearch('Parking relais Krypton, Aix-en-Provence'),
           },
@@ -109,7 +109,7 @@ export default {
             name: 'P+R Malacrida',
             blurb: 'Côté est, près de la rocade, avec un bus direct vers le centre.',
             address: 'Avenue Henri Malacrida, 13100 Aix-en-Provence',
-            featureTags: ['Sécurisé', 'Bus gratuit vers le centre'],
+            featureTags: ['Sécurisé', 'Aller-retour en bus inclus'],
             mapLabel: 'Carte',
             mapHref: mapsSearch('Parking relais Malacrida, Aix-en-Provence'),
           },
@@ -117,7 +117,7 @@ export default {
             name: 'P+R Route des Alpes',
             blurb: 'Entrée nord de la ville, avec une ligne de bus vers le centre.',
             address: 'Route des Alpes, 13100 Aix-en-Provence',
-            featureTags: ['Sécurisé', 'Bus gratuit vers le centre'],
+            featureTags: ['Sécurisé', 'Aller-retour en bus inclus'],
             mapLabel: 'Carte',
             mapHref: mapsSearch('Parking relais Route des Alpes, Aix-en-Provence'),
           },
@@ -128,7 +128,7 @@ export default {
     tips: [
       "Le jour J, le parking Carnot sous le centre des congrès est l'option la plus simple.",
       'Les 30 premières minutes sont gratuites dans les parkings du centre (SEMEPA).',
-      "Vous venez à la journée ? Laissez la voiture dans un parking-relais et demandez à l'accueil le ticket de bus gratuit pour vous et vos passagers.",
+      'Le ticket de stationnement sert de ticket de bus au conducteur. Les passagers retirent leurs tickets aux bornes automatiques.',
       "Les parkings du centre sont pris d'assaut les jours de marché (mardi, jeudi, samedi) : arrivez tôt.",
       'La plupart des parkings couverts ont une hauteur limitée à 1,90 m.',
     ],
@@ -143,7 +143,7 @@ export default {
     notes: [
       'Parking Carnot : 675 places, hauteur maximale de 1,90 m, recharge électrique, personnel présent 24 h/24.',
       "Parking Rotonde : 1 800 places et le niveau -1 accueille les véhicules jusqu'à 3 m de haut.",
-      'Les parkings-relais ouvrent à 4 h 30 et ferment à 20 h ; la sortie est possible à toute heure.',
+      'Le jeudi, entrée de 6 h 30 à 21 h aux trois parkings-relais listés. Sortie à toute heure, au plus tard le lendemain à 8 h.',
     ],
   },
 } satisfies PracticalInfoTopicData;
