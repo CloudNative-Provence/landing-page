@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
-import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { pathToFileURL } from 'node:url';
 import fetchSchedule from './index.mjs';
 
 const contentPath = 'application/src/domains/pages/program/content';
@@ -83,18 +83,6 @@ async function setup(t, payload, event = { startsAt: '2026-12-10T08:00:00+01:00'
   };
 }
 
-const require = createRequire(new URL('../../application/package.json', import.meta.url));
-const ts = require('typescript');
-
-function moduleUrl(source) {
-  const result = ts.transpileModule(source, {
-    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ESNext },
-    reportDiagnostics: true,
-  });
-  assert.deepEqual(result.diagnostics, [], 'Generated schedule must be valid TypeScript');
-  return `data:text/javascript;base64,${Buffer.from(result.outputText).toString('base64')}`;
-}
-
 test('imports the official schema into one complete, deterministic schedule module', async (t) => {
   const source = sourceSchedule();
   const context = await setup(t, source);
@@ -103,7 +91,7 @@ test('imports the official schema into one complete, deterministic schedule modu
   assert.deepEqual(await readdir(join(context.workspaceDir, contentPath)), ['schedule.ts']);
   assert.doesNotMatch(first[0], /\btracks\b|\btrackId\b/);
 
-  const { default: generated } = await import(moduleUrl(first[0]));
+  const { default: generated } = await import(pathToFileURL(join(context.workspaceDir, contentPath, 'schedule.ts')));
   assert.equal('timeZone' in generated, false);
   assert.equal('days' in generated, false);
   assert.equal(generated.sessions.length, source.sessions.length);

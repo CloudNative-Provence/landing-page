@@ -17,7 +17,6 @@ runs:
     - name: Fetch schedule from Conference Hall API
       uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
       env:
-        NODE_OPTIONS: --experimental-strip-types
         CONFERENCEHALL_API_KEY: ${{ inputs.api-key }}
         CONFERENCEHALL_API_BASE: ${{ inputs.api-base }}
       with:

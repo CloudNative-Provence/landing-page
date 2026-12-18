@@ -26,8 +26,8 @@ If validation fails, correct the event configuration or Conference Hall schedule
 and rerun the import. Do not patch the generated file to bypass validation.
 
 The [scheduled workflow](../../.github/workflows/fetch-schedule.yml) uses the same
-importer; see [CI and deployment](ci.md). Both entrypoints enable Node's type
-stripping to load the shared TypeScript date validator.
+importer. Both entrypoints use Node's built-in TypeScript support to load the
+shared date validator and session groups. See [CI and deployment](ci.md).
 
 ## OpenFeedback JSON
 

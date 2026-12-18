@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, it } from 'node:test';
+import { pathToFileURL } from 'node:url';
 import { runInNewContext } from 'node:vm';
 
 import { escapeSingleQuote, renderStringArray, renderSession, renderScheduleFile } from './schedule-renderer.mjs';
@@ -58,20 +61,15 @@ const model = {
   sessions: [session],
 };
 
-const require = createRequire(new URL('../../application/package.json', import.meta.url));
-const ts = require('typescript');
-
-function moduleUrl(source) {
-  const result = ts.transpileModule(source, {
-    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ESNext },
-    reportDiagnostics: true,
-  });
-  assert.deepEqual(result.diagnostics, [], 'Generated schedule must be valid TypeScript');
-  return `data:text/javascript;base64,${Buffer.from(result.outputText).toString('base64')}`;
-}
-
 async function importGeneratedSchedule(scheduleModel) {
-  return (await import(moduleUrl(renderScheduleFile(scheduleModel)))).default;
+  const directory = await mkdtemp(join(tmpdir(), 'schedule-render-test-'));
+  try {
+    const schedulePath = join(directory, 'schedule.ts');
+    await writeFile(schedulePath, renderScheduleFile(scheduleModel));
+    return (await import(pathToFileURL(schedulePath))).default;
+  } finally {
+    await rm(directory, { recursive: true });
+  }
 }
 
 describe('source string serialization', () => {

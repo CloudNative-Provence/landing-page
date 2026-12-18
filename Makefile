@@ -18,7 +18,7 @@ start: ## Start application in dev mode
 	npm --prefix application run start
 
 fetch-schedule: ## Update the program from Conference Hall (requires CONFERENCE_HALL_API_KEY)
-	node --experimental-strip-types scripts/fetch-schedule/cli.mjs
+	node scripts/fetch-schedule/cli.mjs
 
 lint: ## Run linters
 	npm --prefix application run lint:ci

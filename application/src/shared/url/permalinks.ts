@@ -109,16 +109,10 @@ type PermalinkHrefDescriptor = {
   url?: string;
 };
 
-type PermalinkMenuValue =
-  | string
-  | number
-  | boolean
-  | null
-  | undefined
-  | PermalinkMenuValue[]
-  | { [key: string]: PermalinkMenuValue };
+type PermalinkMenuRecord = { [key: string]: PermalinkMenuValue };
+type PermalinkMenuValue = string | number | boolean | null | undefined | PermalinkMenuValue[] | PermalinkMenuRecord;
 
-const isPermalinkMenuRecord = (value: PermalinkMenuValue): value is { [key: string]: PermalinkMenuValue } =>
+const isPermalinkMenuRecord = (value: PermalinkMenuValue): value is PermalinkMenuRecord =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const isPermalinkHrefDescriptor = (value: PermalinkMenuValue): value is PermalinkHrefDescriptor =>
@@ -159,7 +153,7 @@ export const applyGetPermalinks = (menu: PermalinkMenuValue = {}): PermalinkMenu
   if (Array.isArray(menu)) {
     return menu.map((item) => applyGetPermalinks(item));
   } else if (isPermalinkMenuRecord(menu)) {
-    const obj: { [key: string]: PermalinkMenuValue } = {};
+    const obj: PermalinkMenuRecord = {};
 
     for (const [key, value] of Object.entries(menu)) {
       if (key === 'href') {
