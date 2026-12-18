@@ -64,6 +64,12 @@ Keep source provenance and dated editorial evidence in [ADRs](../adr/README.md).
 The publication rule and Doctolib and Naval Group sources are recorded in
 [ADR 0005](../adr/0005-signed-sponsor-publication.md).
 
+## Fonts
+
+Astro loads Montserrat from the installed `@fontsource/montserrat` package with
+remote fallback disabled. Set weights and subsets in [astro.config.ts](../../application/astro.config.ts).
+The [layout](../../application/src/layouts/Layout.astro) preloads the generated font files.
+
 ## Icons
 
 Place local SVG icons in [assets/icons](../../application/src/assets/icons). Icon loading and the included icon collections are configured in [astro.config.ts](../../application/astro.config.ts). Reuse the project's existing icons where possible.

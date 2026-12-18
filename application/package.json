@@ -4,7 +4,8 @@
   "description": "Landing page for the Cloud Native Province conference",
   "type": "module",
   "engines": {
-    "node": ">=22.12.0"
+    "node": "^22.23.4 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.8.2"
   },
   "scripts": {
     "dev": "astro dev",
@@ -13,24 +14,24 @@
     "preview": "astro preview",
     "astro": "astro",
     "test": "npm run test:schedule && vitest run",
-    "test:schedule": "node --experimental-strip-types --test ../scripts/fetch-schedule/*.test.mjs",
+    "test:schedule": "node --test ../scripts/fetch-schedule/*.test.mjs",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:ci": "npm run test -- --reporter=default --reporter=junit --outputFile.junit=junit.xml --coverage.enabled --coverage.reportOnFailure --coverage.reporter=lcov --coverage.reporter=text",
     "lint": "npm run lint:astro && npm run lint:biome",
-    "lint:astro": "astro check",
+    "lint:astro": "astro sync && tsc --noEmit --runExternalCode",
     "lint:biome": "biome check --assist-enabled=false .",
     "lint:fix": "npm run lint:fix:biome && npm run lint:astro",
     "lint:fix:biome": "biome check --assist-enabled=false --write .",
-    "lint:ci:astro": "bash -o pipefail -c 'astro check 2>&1 | tee astro-report.txt'",
+    "lint:ci:astro": "bash -o pipefail -c 'npm run lint:astro 2>&1 | tee astro-report.txt'",
     "lint:ci:biome": "biome check --assist-enabled=false . --reporter=sarif --reporter-file=biome-report.sarif --reporter=default",
     "lint:ci": "npm run lint:ci:astro && npm run lint:ci:biome"
   },
   "dependencies": {
     "@astrojs/rss": "^4.0.20",
-    "@astrojs/sitemap": "^3.7.7",
+    "@astrojs/sitemap": "^3.7.8",
     "@fontsource/montserrat": "^5.3.1",
-    "astro": "^7.4.14",
+    "astro": "^7.5.2",
     "astro-icon": "^1.2.0",
     "fflate": "^0.8.4",
     "limax": "4.2.3",
@@ -39,34 +40,29 @@
     "unpic": "^4.2.2"
   },
   "devDependencies": {
-    "@astrojs/check": "^0.9.12",
-    "@astrojs/markdown-remark": "^7.3.10",
-    "@astrojs/mdx": "^8.1.6",
+    "@astrojs/markdown-remark": "^7.4.0",
+    "@astrojs/mdx": "^8.2.0",
     "@astrojs/partytown": "^2.1.9",
-    "@biomejs/biome": "^2.6.8",
+    "@astrojs/ts-content-mapper": "^0.2.1",
+    "@biomejs/biome": "^2.6.11",
     "@iconify-json/flat-color-icons": "^1.2.3",
-    "@iconify-json/tabler": "^1.2.46",
+    "@iconify-json/tabler": "^1.2.52",
     "@tailwindcss/typography": "^0.5.20",
     "@tailwindcss/vite": "^4.3.5",
-    "@types/js-yaml": "^4.0.9",
     "@types/lodash.merge": "^4.6.9",
     "@types/mdx": "^2.0.14",
     "@types/three": "^0.187.0",
-    "@vitest/coverage-v8": "^5.1.1",
+    "@vitest/coverage-v8": "^5.1.2",
     "astro-compress": "2.4.4",
-    "js-yaml": "^5.5.0",
+    "js-yaml": "^5.6.0",
     "mdast-util-to-string": "^4.0.0",
     "reading-time": "^1.5.0",
     "rehype-sanitize": "^6.0.0",
-    "sharp": "0.35.5",
-    "tailwind-merge": "^3.7.0",
+    "sharp": "0.35.6",
+    "tailwind-merge": "^3.7.3",
     "tailwindcss": "^4.3.5",
-    "typescript": "^6.0.3",
+    "typescript": "^7.1.2",
     "unist-util-visit": "^5.2.0",
-    "vitest": "^5.1.1"
-  },
-  "allowScripts": {
-    "sharp@0.34.5": true,
-    "esbuild@0.28.1": true
+    "vitest": "^5.1.2"
   }
 }

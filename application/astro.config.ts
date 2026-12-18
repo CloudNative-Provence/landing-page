@@ -43,7 +43,7 @@ export default defineConfig({
     {
       name: 'Montserrat',
       cssVariable: '--font-montserrat',
-      provider: fontProviders.fontsource(),
+      provider: fontProviders.npm({ remote: false }),
       weights: [400, 500, 600, 700],
       styles: ['normal'],
       subsets: ['latin'],
