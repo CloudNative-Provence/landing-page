@@ -39,7 +39,7 @@ jobs:
       url: ${{ steps.deployment.outputs.url }}
     steps:
       - id: deployment
-        uses: hoverkraft-tech/ci-github-publish/actions/deploy/github-pages@bf24f894f60a3def62a8750f3964d05acb052c11 # 3.1.2
+        uses: hoverkraft-tech/ci-github-publish/actions/deploy/github-pages@9bdc7cb1abaa42bed6ecd66f48a742a22169a06a # 3.1.6
         with:
           build-path: application/dist
           build-artifact-id: ${{ needs.ci.outputs.build-artifact-id }}
