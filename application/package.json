@@ -31,7 +31,7 @@
     "@astrojs/rss": "^4.0.20",
     "@astrojs/sitemap": "^3.7.8",
     "@fontsource/montserrat": "^5.3.1",
-    "astro": "^7.5.2",
+    "astro": "^7.5.3",
     "astro-icon": "^1.2.0",
     "fflate": "^0.8.4",
     "limax": "4.2.3",
@@ -41,7 +41,7 @@
   },
   "devDependencies": {
     "@astrojs/markdown-remark": "^7.4.0",
-    "@astrojs/mdx": "^8.2.0",
+    "@astrojs/mdx": "^8.2.1",
     "@astrojs/partytown": "^2.1.9",
     "@astrojs/ts-content-mapper": "^0.2.1",
     "@biomejs/biome": "^2.6.11",
