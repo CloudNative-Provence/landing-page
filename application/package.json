@@ -36,7 +36,7 @@
     "fflate": "^0.8.4",
     "limax": "4.2.3",
     "lodash.merge": "^4.6.2",
-    "three": "^0.187.0",
+    "three": "^0.188.0",
     "unpic": "^4.2.2"
   },
   "devDependencies": {
@@ -51,7 +51,7 @@
     "@tailwindcss/vite": "^4.3.5",
     "@types/lodash.merge": "^4.6.9",
     "@types/mdx": "^2.0.14",
-    "@types/three": "^0.187.0",
+    "@types/three": "^0.188.0",
     "@vitest/coverage-v8": "^5.1.2",
     "astro-compress": "2.4.4",
     "js-yaml": "^5.6.1",
